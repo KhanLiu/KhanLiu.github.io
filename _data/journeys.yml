@@ -4,6 +4,7 @@
 # Optional detail layers (all coordinates are [longitude, latitude]):
 # pois: [{name: "Place", coordinates: [longitude, latitude]}]
 # flights, trains, tracks: [{name: "Route", coordinates: [[longitude, latitude], [longitude, latitude]]}]
+# Use schematic: true for straight-line route illustrations, not actual tracks.
 # Only add verified places and routes; overview points are not treated as POIs.
 - id: helsinki
   title: Helsinki
@@ -81,3 +82,78 @@
   end_date: "2026-12-24"
   points: [[121.0, 23.7]]
   path: /my-trips/taiwan/
+  # Public destination locations, rounded from OpenStreetMap.
+  pois:
+    - {name: "桃园国际机场", coordinates: [121.2346, 25.0793]}
+    - {name: "台北车站", coordinates: [121.5171, 25.0477]}
+    - {name: "国立中正纪念堂", coordinates: [121.5218, 25.0346]}
+    - {name: "自由广场", coordinates: [121.5187, 25.0362]}
+    - {name: "西门町", coordinates: [121.5073, 25.0421]}
+    - {name: "剥皮寮", coordinates: [121.5023, 25.0368]}
+    - {name: "艋舺龙山寺", coordinates: [121.4999, 25.0372]}
+    - {name: "迪化街", coordinates: [121.5102, 25.0562]}
+    - {name: "大稻埕", coordinates: [121.5119, 25.0584]}
+    - {name: "北投温泉地区", coordinates: [121.5072, 25.1366]}
+    - {name: "阳明山", coordinates: [121.5527, 25.1806]}
+    - {name: "淡水老街", coordinates: [121.4410, 25.1696]}
+    - {name: "花莲站", coordinates: [121.6010, 23.9926]}
+    - {name: "七星潭", coordinates: [121.6242, 24.0384]}
+    - {name: "东大门夜市", coordinates: [121.6119, 23.9723]}
+    - {name: "太鲁阁", coordinates: [121.4903, 24.2134]}
+    - {name: "清水断崖", coordinates: [121.6929, 24.2186]}
+    - {name: "崇德海滩", coordinates: [121.6587, 24.1804]}
+    - {name: "玉里站", coordinates: [121.3116, 23.3316]}
+    - {name: "台东站", coordinates: [121.1234, 22.7926]}
+    - {name: "台东转运站", coordinates: [121.1480, 22.7514]}
+    - {name: "台东森林公园", coordinates: [121.1588, 22.7663]}
+    - {name: "台东海滨公园", coordinates: [121.1597, 22.7508]}
+    - {name: "台南站", coordinates: [120.2133, 22.9971]}
+    - {name: "国立台湾历史博物馆", coordinates: [120.2352, 23.0584]}
+    - {name: "高雄", coordinates: [120.3120, 22.6203]}
+    - {name: "沙仑站", coordinates: [120.2863, 22.9239]}
+    - {name: "板桥站", coordinates: [121.4646, 25.0152]}
+    - {name: "国家人权博物馆", coordinates: [121.5320, 24.9884]}
+    - {name: "台北101", coordinates: [121.5645, 25.0338]}
+    - {name: "象山公园", coordinates: [121.5701, 25.0306]}
+    - {name: "总统府", coordinates: [121.5120, 25.0400]}
+    - {name: "二二八和平公园", coordinates: [121.5123, 25.0423]}
+    - {name: "国立历史博物馆", coordinates: [121.5112, 25.0315]}
+    - {name: "国立台湾博物馆", coordinates: [121.5150, 25.0428]}
+    - {name: "国立台湾博物馆古生物馆", coordinates: [121.5144, 25.0436]}
+    - {name: "国立台湾博物馆南门馆", coordinates: [121.5156, 25.0335]}
+    - {name: "国立台湾博物馆铁道部园区", coordinates: [121.5111, 25.0492]}
+    - {name: "台北植物园", coordinates: [121.5096, 25.0322]}
+    - {name: "国立故宫博物院", coordinates: [121.5489, 25.1016]}
+    - {name: "华山1914园区", coordinates: [121.5292, 25.0446]}
+    - {name: "松山文创园区", coordinates: [121.5595, 25.0450]}
+    - {name: "国立国父纪念馆", coordinates: [121.5603, 25.0400]}
+    - {name: "猫空缆车", coordinates: [121.5919, 24.9874]}
+    - {name: "台北市立动物园", coordinates: [121.5861, 24.9954]}
+    - {name: "国立台湾大学", coordinates: [121.5385, 25.0168]}
+    - {name: "台北松山机场", coordinates: [121.5549, 25.0665]}
+  flights:
+    - name: "慕尼黑机场 → 北京首都机场（示意直线，非实际轨迹）"
+      schematic: true
+      coordinates: [[11.7786, 48.3540], [116.5939, 40.0802]]
+    - name: "北京首都机场 → 桃园机场（示意直线，非实际轨迹）"
+      schematic: true
+      coordinates: [[116.5939, 40.0802], [121.2346, 25.0793]]
+    - name: "台北松山机场 → 上海虹桥机场（示意直线，非实际轨迹）"
+      schematic: true
+      coordinates: [[121.5549, 25.0665], [121.3345, 31.1977]]
+  trains:
+    - name: "台北站 → 花莲站（示意直线，非实际轨迹）"
+      schematic: true
+      coordinates: [[121.5171, 25.0477], [121.6010, 23.9926]]
+    - name: "花莲站 → 玉里站（示意直线，非实际轨迹）"
+      schematic: true
+      coordinates: [[121.6010, 23.9926], [121.3116, 23.3316]]
+    - name: "玉里站 → 台东站（示意直线，非实际轨迹）"
+      schematic: true
+      coordinates: [[121.3116, 23.3316], [121.1234, 22.7926]]
+    - name: "台东站 → 台南站（示意直线，非实际轨迹）"
+      schematic: true
+      coordinates: [[121.1234, 22.7926], [120.2133, 22.9971]]
+    - name: "沙仑站 → 板桥站（示意直线，非实际轨迹）"
+      schematic: true
+      coordinates: [[120.2863, 22.9239], [121.4646, 25.0152]]

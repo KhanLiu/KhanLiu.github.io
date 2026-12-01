@@ -3,7 +3,7 @@
     var status = document.getElementById("globe-status");
     var description = document.getElementById("journey-description");
     var note = document.getElementById("journey-note");
-    var layerNames = ["pois", "flights", "trains", "tracks"];
+    var layerNames = ["flights", "trains", "tracks", "pois"];
     var labels = { pois: "POI", flights: "Flight", trains: "Train", tracks: "Track" };
     var colors = { pois: "#e87722", flights: "#7c3aed", trains: "#00856a", tracks: "#c75d61" };
     var map;
@@ -64,6 +64,11 @@
     if (invalid) {
         showStatus(invalid + " invalid layer item(s) could not be shown. Check journey data.");
     }
+    if (["flights", "trains", "tracks"].some(function (name) {
+        return layers[name].some(function (item) { return item.schematic === true; });
+    })) {
+        document.getElementById("journey-route-disclaimer").hidden = false;
+    }
 
     var itemList = document.getElementById("journey-items-list");
     if (total) document.getElementById("journey-items").hidden = false;
@@ -76,7 +81,14 @@
             button.textContent = labels[name] + ": " + item.name;
             button.addEventListener("click", function () {
                 note.textContent = labels[name] + ": " + item.name;
-                if (map) map.flyTo({ center: name === "pois" ? item.coordinates : item.coordinates[0], zoom: 5 });
+                if (!map) return;
+                if (name === "pois") {
+                    map.flyTo({ center: item.coordinates, zoom: 10 });
+                } else {
+                    var bounds = new window.maplibregl.LngLatBounds();
+                    item.coordinates.forEach(function (point) { bounds.extend(point); });
+                    map.fitBounds(bounds, { padding: initialPadding(), maxZoom: 5 });
+                }
             });
             li.appendChild(button);
             itemList.appendChild(li);
