@@ -142,6 +142,9 @@
             var focusPoints = points.concat(layers.pois.filter(function (item) {
                 return item.focus !== false;
             }).map(function (item) { return item.coordinates; }));
+            layers.trains.forEach(function (item) {
+                focusPoints = focusPoints.concat(item.coordinates);
+            });
             if (focusPoints.length === 1) {
                 map.jumpTo({ center: focusPoints[0], zoom: 7.3, padding: padding });
             } else {

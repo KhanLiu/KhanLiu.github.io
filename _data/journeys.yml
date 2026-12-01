@@ -111,7 +111,6 @@
     - {name: "台南站 Tainan", coordinates: [120.2133, 22.9971], kind: station, label: "台南 Tainan"}
     - {name: "国立台湾历史博物馆", coordinates: [120.2352, 23.0584]}
     - {name: "高雄", coordinates: [120.3120, 22.6203]}
-    - {name: "枋山站 Fangshan", coordinates: [120.6594, 22.2671], kind: station, label: "枋山 Fangshan"}
     - {name: "高雄站 Kaohsiung", coordinates: [120.3021, 22.6396], kind: station, label: "高雄 Kaohsiung"}
     - {name: "沙仑站 Shalun", coordinates: [120.2863, 22.9239], kind: station, label: "沙仑 Shalun"}
     - {name: "板桥站 Banqiao", coordinates: [121.4646, 25.0152], kind: station, label: "板桥 Banqiao"}
@@ -739,7 +738,7 @@
         - [121.123636, 22.805284]
         - [121.123613, 22.803518]
         - [121.122365, 22.793499]
-    - name: "台东站 → 台南站（经枋山、高雄；OpenStreetMap 铁路走向）"
+    - name: "台东站 → 台南站（OpenStreetMap 铁路走向）"
       coordinates:
         - [121.122197, 22.792228]
         - [121.121494, 22.787493]
