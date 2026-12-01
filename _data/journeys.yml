@@ -1,5 +1,10 @@
 # Coordinates are approximate map locations, not confirmed itineraries.
 # Each journey may have multiple points; dates and status are deliberately unspecified.
+# Optional date: "Display text" (only when the date is known).
+# Optional detail layers (all coordinates are [longitude, latitude]):
+# pois: [{name: "Place", coordinates: [longitude, latitude]}]
+# flights, trains, tracks: [{name: "Route", coordinates: [[longitude, latitude], [longitude, latitude]]}]
+# Only add verified places and routes; overview points are not treated as POIs.
 - id: helsinki
   title: Helsinki
   points: [[24.94, 60.17]]

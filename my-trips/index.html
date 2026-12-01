@@ -6,13 +6,11 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#f8f8f5">
-    <meta name="description" content="Explore journeys on the globe.">
+    <meta name="description" content="Explore journeys on an Equal Earth map.">
     <title>My Trips · Zihan Liu</title>
-    <link rel="preconnect" href="https://unpkg.com" crossorigin>
-    <link rel="preconnect" href="https://tiles.openfreemap.org" crossorigin>
-    <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.css">
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
     <link rel="stylesheet" href="{{ '/assets/css/travel-map.css' | relative_url }}?v=22">
-    <link rel="stylesheet" href="{{ '/assets/css/journey-map.css' | relative_url }}">
+    <link rel="stylesheet" href="{{ '/assets/css/journey-map.css' | relative_url }}?v=2">
 </head>
 <body>
     <header class="site-header site-header--life-map">
@@ -23,29 +21,31 @@
         <span class="site-header__title" aria-current="page">My Trips</span>
     </header>
     <main>
-        <section class="travel-map" aria-labelledby="journey-title">
-            <div id="journey-globe" class="travel-map__canvas" aria-label="Interactive globe of journey destinations. Select a destination on the map or from the list."></div>
+        <section class="travel-map journey-overview" aria-labelledby="journey-title">
+            <div class="world-map">
+                <svg id="world-map" viewBox="0 0 1100 560" role="group" aria-label="Equal Earth world map. Select a point to open its journey." data-detail-url="{{ '/my-trips/journey/' | relative_url }}"></svg>
+            </div>
             <aside class="travel-map__panel journey-panel">
                 <h1 id="journey-title">My Trips</h1>
-                <p class="journey-intro">Select a point on the globe to explore a journey.</p>
-                <p id="globe-status" class="travel-map__map-status" role="status" hidden></p>
-                <div id="journey-selection" class="journey-selection" aria-live="polite">
-                    <p class="journey-intro">{{ site.data.journeys.size }} journeys · locations are approximate</p>
-                </div>
+                <p class="journey-intro">Select a point to open a journey.</p>
+                <p id="map-status" class="travel-map__map-status" role="status" hidden></p>
+                <p class="journey-intro">{{ site.data.journeys.size }} journeys · locations are approximate</p>
                 <details class="journey-list">
                     <summary>All journeys <span>({{ site.data.journeys.size }})</span></summary>
                     <ul>
                         {% for journey in site.data.journeys %}
-                        <li><button type="button" class="journey-list__button" data-journey-id="{{ journey.id | escape }}">{{ journey.title | escape }}</button>{% if journey.path %} <a class="journey-list__link" href="{{ journey.path | relative_url }}" aria-label="Open {{ journey.title | escape }} details">Details ↗</a>{% endif %}</li>
+                        <li><a href="{{ '/my-trips/journey/' | relative_url }}?trip={{ journey.id | url_encode }}">{{ journey.title | escape }}</a></li>
                         {% endfor %}
                     </ul>
                 </details>
-                <noscript><p class="journey-intro">Enable JavaScript to explore the map. The Taiwan details link remains available in the list.</p></noscript>
+                <noscript><p class="journey-intro">JavaScript is required for the map. Journey links remain available above.</p></noscript>
             </aside>
+            <p class="world-attribution">Equal Earth · Map data © <a href="https://www.naturalearthdata.com/">Natural Earth</a></p>
         </section>
     </main>
     <script id="journeys-data" type="application/json">{{ site.data.journeys | jsonify | replace: '</', '<\/' }}</script>
-    <script src="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.js" defer></script>
-    <script src="{{ '/assets/js/my-trips.js' | relative_url }}" defer></script>
+    <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js" defer></script>
+    <script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js" defer></script>
+    <script src="{{ '/assets/js/my-trips.js' | relative_url }}?v=2" defer></script>
 </body>
 </html>

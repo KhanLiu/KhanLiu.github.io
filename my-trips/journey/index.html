@@ -1,0 +1,53 @@
+---
+---
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f8f8f5">
+    <title>Journey · My Trips</title>
+    <link rel="preconnect" href="https://unpkg.com" crossorigin>
+    <link rel="preconnect" href="https://tiles.openfreemap.org" crossorigin>
+    <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.css">
+    <link rel="stylesheet" href="{{ '/assets/css/travel-map.css' | relative_url }}?v=22">
+    <link rel="stylesheet" href="{{ '/assets/css/journey-map.css' | relative_url }}?v=2">
+</head>
+<body>
+    <header class="site-header site-header--life-map">
+        <a class="site-header__name" href="{{ '/' | relative_url }}">Zihan Liu</a>
+        <span class="site-header__separator" aria-hidden="true">|</span>
+        <a class="site-header__admin" href="{{ '/my-trips/' | relative_url }}">My Trips</a>
+    </header>
+    <main>
+        <section class="travel-map" aria-labelledby="journey-title">
+            <div id="journey-globe" class="travel-map__canvas" aria-label="Interactive journey globe"></div>
+            <aside class="travel-map__panel journey-panel">
+                <a class="journey-back" href="{{ '/my-trips/' | relative_url }}">← All journeys</a>
+                <h1 id="journey-title">Journey</h1>
+                <p id="journey-description" class="journey-intro">Loading journey…</p>
+                <p id="globe-status" class="travel-map__map-status" role="status" hidden></p>
+                <p class="journey-intro"><i class="layer-key layer-key--location" aria-hidden="true"></i> Approximate journey location</p>
+                <fieldset class="journey-layers" id="journey-layers" hidden>
+                    <legend>Map layers</legend>
+                    <label><input type="checkbox" data-layer="pois" checked> <i class="layer-key layer-key--pois" aria-hidden="true"></i> POI <span id="count-pois"></span></label>
+                    <label><input type="checkbox" data-layer="flights" checked> <i class="layer-key layer-key--flights" aria-hidden="true"></i> Flights <span id="count-flights"></span></label>
+                    <label><input type="checkbox" data-layer="trains" checked> <i class="layer-key layer-key--trains" aria-hidden="true"></i> Trains <span id="count-trains"></span></label>
+                    <label><input type="checkbox" data-layer="tracks" checked> <i class="layer-key layer-key--tracks" aria-hidden="true"></i> Tracks <span id="count-tracks"></span></label>
+                </fieldset>
+                <p id="journey-note" class="journey-note" aria-live="polite"></p>
+                <details id="journey-items" class="journey-list" hidden>
+                    <summary>Layer items</summary>
+                    <ul id="journey-items-list"></ul>
+                </details>
+                <a id="journey-example" class="journey-example" hidden>View Taiwan example notes →</a>
+                <noscript><p class="journey-intro">JavaScript is required to display journey details.</p></noscript>
+            </aside>
+        </section>
+    </main>
+    <script id="journeys-data" type="application/json">{{ site.data.journeys | jsonify | replace: '</', '<\/' }}</script>
+    <script src="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.js" defer></script>
+    <script src="{{ '/assets/js/journey-detail.js' | relative_url }}?v=1" defer></script>
+    <script id="example-url" type="application/json">{{ '/my-trips/taiwan/' | relative_url | jsonify }}</script>
+</body>
+</html>

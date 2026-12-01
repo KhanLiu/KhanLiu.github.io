@@ -1,18 +1,42 @@
 .journey-panel { width: min(340px, calc(100% - 56px)); }
+.journey-overview .journey-panel { top: auto; bottom: 24px; }
 .journey-panel h1 { margin: 0 0 8px; color: #293b36; font: 400 1.35rem Georgia, serif; }
 .journey-intro { margin: 0 0 12px; color: #6b7972; font-size: .8rem; line-height: 1.5; }
-.journey-selection { padding: 12px 0; border-top: 1px solid #e8e9e4; }
-.journey-selection h2 { margin: 0 0 7px; color: #293b36; font: 400 1.2rem Georgia, serif; }
-.journey-selection p { margin: 0 0 8px; color: #6b7972; font-size: .8rem; line-height: 1.5; }
-.journey-selection a, .journey-list__link { color: #8d5d42; font-size: .78rem; }
 .journey-list { border-top: 1px solid #e8e9e4; }
 .journey-list summary { padding: 12px 0 2px; color: #344f43; cursor: pointer; font-size: .85rem; font-weight: 600; }
 .journey-list summary span { color: #89978e; font-weight: 400; }
 .journey-list ul { margin: 8px 0 0; padding: 0; list-style: none; }
-.journey-list li { display: flex; align-items: center; justify-content: space-between; gap: 8px; border-top: 1px solid #edf0eb; }
-.journey-list__button { flex: 1; padding: 8px 0; border: 0; background: transparent; color: #52635b; cursor: pointer; font-size: .8rem; text-align: left; }
-.journey-list__button:hover, .journey-list__button[aria-pressed="true"] { color: #0065bd; }
-.journey-panel :focus-visible { outline: 2px solid #0065bd; outline-offset: 2px; }
+.journey-list li { border-top: 1px solid #edf0eb; }
+.journey-list li a { display: block; padding: 8px 0; color: #52635b; font-size: .8rem; text-decoration: none; }
+.journey-list li a:hover { color: #0065bd; }
+.journey-item { display: block; width: 100%; padding: 8px 0; border: 0; background: transparent; color: #52635b; cursor: pointer; font-size: .8rem; text-align: left; }
+.journey-item:hover { color: #0065bd; }
+.journey-panel :focus-visible, .world-map a:focus-visible { outline: 2px solid #0065bd; outline-offset: 2px; }
+.world-map { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.world-map svg { width: 100%; max-height: 100%; }
+.world-map__ocean { fill: #e7ece9; }
+.world-map__land { fill: #d3dbd4; stroke: #f8f8f5; stroke-width: .5; }
+.world-map__point { fill: #0065bd; stroke: #fff; stroke-width: 1.5; cursor: pointer; }
+.world-map a:hover .world-map__point, .world-map a:focus .world-map__point { fill: #e87722; stroke-width: 2.5; }
+.world-attribution { position: absolute; right: 12px; bottom: 8px; margin: 0; padding: 4px 6px; background: rgba(255,255,253,.85); color: #61736b; font-size: .65rem; }
+.world-attribution a { color: inherit; }
+.journey-back { display: inline-block; margin-bottom: 15px; color: #61736b; font-size: .8rem; text-decoration: none; }
+.journey-layers { margin: 14px 0 0; padding: 12px 0 0; border: 0; border-top: 1px solid #e8e9e4; }
+.journey-layers legend { padding: 0; color: #293b36; font-size: .85rem; font-weight: 600; }
+.journey-layers label { display: flex; align-items: center; gap: 7px; padding: 5px 0; color: #52635b; font-size: .8rem; }
+.journey-layers label span { margin-left: auto; color: #89978e; }
+.journey-layers input { accent-color: #0065bd; }
+.layer-key { display: inline-block; flex: 0 0 9px; width: 9px; height: 9px; border-radius: 50%; }
+.layer-key--location { background: #0065bd; }
+.layer-key--pois { background: #e87722; }
+.layer-key--flights { background: #7c3aed; }
+.layer-key--trains { background: #00856a; }
+.layer-key--tracks { background: #c75d61; }
+.journey-note { margin: 12px 0 0; color: #6b7972; font-size: .75rem; line-height: 1.5; }
+.journey-example { display: inline-block; margin-top: 10px; color: #8d5d42; font-size: .78rem; }
 @media (max-width: 600px) {
-    .journey-panel { width: min(300px, calc(100% - 80px)); max-height: min(45%, 320px); }
+    .journey-panel { width: min(300px, calc(100% - 80px)); max-height: min(48%, 360px); }
+    .journey-overview .journey-panel { bottom: 14px; }
+    .world-map svg { width: 100%; }
+    .world-map__point { r: 12px; }
 }
