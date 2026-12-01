@@ -3,7 +3,6 @@
     var status = document.getElementById("globe-status");
     var description = document.getElementById("journey-description");
     var note = document.getElementById("journey-note");
-    var layerControls = document.getElementById("journey-layers");
     var layerNames = ["pois", "flights", "trains", "tracks"];
     var labels = { pois: "POI", flights: "Flight", trains: "Train", tracks: "Track" };
     var colors = { pois: "#e87722", flights: "#7c3aed", trains: "#00856a", tracks: "#c75d61" };
@@ -40,14 +39,7 @@
     document.getElementById("journey-title").textContent = journey.title;
     description.textContent = (journey.start_date && journey.end_date ?
         journey.start_date.replace(/-/g, ".") + " – " + journey.end_date.replace(/-/g, ".") :
-        "Dates not specified") + " · overview locations are approximate.";
-    layerControls.hidden = false;
-
-    if (journey.id === "taiwan") {
-        var example = document.getElementById("journey-example");
-        example.href = JSON.parse(document.getElementById("example-url").textContent);
-        example.hidden = false;
-    }
+        "Dates not specified");
 
     var layers = {};
     var invalid = 0;
@@ -67,10 +59,8 @@
             return valid;
         });
         total += layers[name].length;
-        document.getElementById("count-" + name).textContent = layers[name].length;
     });
 
-    note.textContent = total ? "Select a map item for its name." : "No POI, flights, trains or tracks have been added yet.";
     if (invalid) {
         showStatus(invalid + " invalid layer item(s) could not be shown. Check journey data.");
     }
@@ -91,13 +81,6 @@
             li.appendChild(button);
             itemList.appendChild(li);
         });
-    });
-
-    layerControls.addEventListener("change", function (event) {
-        var name = event.target.dataset.layer;
-        if (map && map.getLayer("journey-" + name)) {
-            map.setLayoutProperty("journey-" + name, "visibility", event.target.checked ? "visible" : "none");
-        }
     });
 
     if (!window.maplibregl || typeof window.maplibregl.Map !== "function") {
@@ -171,12 +154,11 @@
                     };
                 });
                 map.addSource("journey-" + name, { type: "geojson", data: { type: "FeatureCollection", features: features } });
-                var visible = document.querySelector('[data-layer="' + name + '"]').checked;
                 var layer = {
                     id: "journey-" + name,
                     type: name === "pois" ? "circle" : "line",
                     source: "journey-" + name,
-                    layout: { visibility: visible ? "visible" : "none" },
+                    layout: { visibility: "visible" },
                     paint: name === "pois" ?
                         { "circle-radius": 6, "circle-color": colors[name], "circle-stroke-width": 2, "circle-stroke-color": "#fff" } :
                         { "line-color": colors[name], "line-width": 3, "line-opacity": 0.85 }

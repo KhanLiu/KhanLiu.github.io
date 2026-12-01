@@ -30,20 +30,8 @@
 .world-attribution { position: absolute; right: 12px; bottom: 8px; margin: 0; padding: 4px 6px; background: rgba(255,255,253,.85); color: #61736b; font-size: .65rem; }
 .world-attribution a { color: inherit; }
 .journey-back { display: inline-block; margin-bottom: 15px; color: #61736b; font-size: .8rem; text-decoration: none; }
-.journey-layers { margin: 14px 0 0; padding: 12px 0 0; border: 0; border-top: 1px solid #e8e9e4; }
-.journey-layers legend { padding: 0; color: #293b36; font-size: .85rem; font-weight: 600; }
-.journey-layers label { display: flex; align-items: center; gap: 7px; padding: 5px 0; color: #52635b; font-size: .8rem; }
-.journey-layers label span { margin-left: auto; color: #89978e; }
-.journey-layers input { accent-color: #0065bd; }
-.layer-key { display: inline-block; flex: 0 0 9px; width: 9px; height: 9px; border-radius: 50%; }
-.layer-key--location { background: #0065bd; }
-.layer-key--pois { background: #e87722; }
-.layer-key--flights { background: #7c3aed; }
-.layer-key--trains { background: #00856a; }
-.layer-key--tracks { background: #c75d61; }
 .journey-note { margin: 12px 0 0; color: #6b7972; font-size: .75rem; line-height: 1.5; }
-.journey-example { display: inline-block; margin-top: 10px; color: #8d5d42; font-size: .78rem; }
-.journey-example[hidden] { display: none; }
+.journey-note:empty { display: none; }
 @media (max-width: 600px) {
     .journey-panel { width: min(300px, calc(100% - 80px)); max-height: min(48%, 360px); }
     .journey-overview .journey-panel { bottom: 14px; }
