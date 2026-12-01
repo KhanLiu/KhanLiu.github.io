@@ -11,8 +11,9 @@
 .rail-legend span { display: inline-flex; align-items: center; gap: 5px; }
 .rail-legend[hidden], .rail-legend span[hidden] { display: none; }
 .rail-legend__line { width: 18px; height: 3px; border-radius: 2px; }
-.rail-legend__line--conventional { background: #24558e; }
-.rail-legend__line--high-speed { background: #78a5cc; }
+.rail-legend__line--high-speed { background: #14513b; }
+.rail-legend__line--express { background: #398365; }
+.rail-legend__line--local { background: #83b896; }
 .journey-list { border-top: 1px solid #e8e9e4; }
 .journey-list summary { padding: 12px 0 2px; color: #344f43; cursor: pointer; font-size: .85rem; font-weight: 600; }
 .journey-list summary span { color: #89978e; font-weight: 400; }

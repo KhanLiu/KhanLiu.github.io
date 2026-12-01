@@ -23,8 +23,24 @@
 
     function itemLabel(name, item) {
         if (name === "trains" && item.rail_type === "high_speed") return "High-speed rail";
-        if (name === "trains" && item.rail_type === "conventional") return "Conventional rail";
+        if (name === "trains" && item.rail_type === "express") return "Express rail";
+        if (name === "trains" && item.rail_type === "local") return "Local rail";
         return labels[name];
+    }
+
+    function itemDescription(name, item) {
+        var days = item.stay_days;
+        return itemLabel(name, item) + ": " + item.name +
+            (typeof days === "number" && days > 0 ? " · " + days + (days === 1 ? " day" : " days") : "");
+    }
+
+    function bindFeatureLayer(layerId, name) {
+        map.on("click", layerId, function (event) {
+            var item = event.features[0].properties;
+            note.textContent = itemDescription(name, item);
+        });
+        map.on("mouseenter", layerId, function () { map.getCanvas().style.cursor = "pointer"; });
+        map.on("mouseleave", layerId, function () { map.getCanvas().style.cursor = ""; });
     }
 
     try {
@@ -61,6 +77,9 @@
             var valid = item && typeof item.name === "string" && item.name.trim() &&
                 (name === "pois" ? validPoint(coordinates) :
                     Array.isArray(coordinates) && coordinates.length >= 2 && coordinates.every(validPoint));
+            if (valid && item.stay_days !== undefined) {
+                valid = typeof item.stay_days === "number" && Number.isFinite(item.stay_days) && item.stay_days > 0;
+            }
             if (!valid) invalid++;
             return valid;
         });
@@ -71,7 +90,7 @@
         showStatus(invalid + " invalid layer item(s) could not be shown. Check journey data.");
     }
     var railLegend = document.getElementById("rail-legend");
-    ["conventional", "high_speed"].forEach(function (type) {
+    ["high_speed", "express", "local"].forEach(function (type) {
         var exists = layers.trains.some(function (item) { return item.rail_type === type; });
         document.getElementById("rail-legend-" + type).hidden = !exists;
         if (exists) railLegend.hidden = false;
@@ -85,9 +104,9 @@
             var button = document.createElement("button");
             button.type = "button";
             button.className = "journey-item";
-            button.textContent = itemLabel(name, item) + ": " + item.name;
+            button.textContent = itemDescription(name, item);
             button.addEventListener("click", function () {
-                note.textContent = itemLabel(name, item) + ": " + item.name;
+                note.textContent = itemDescription(name, item);
                 if (!map) return;
                 if (name === "pois") {
                     map.flyTo({ center: item.coordinates, zoom: 10 });
@@ -163,7 +182,8 @@
                 var features = layers[name].map(function (item) {
                     return {
                         type: "Feature",
-                        properties: { name: item.name, kind: item.kind || "", label: item.label || "", rail_type: item.rail_type || "" },
+                        properties: { name: item.name, kind: item.kind || "", label: item.label || "",
+                            rail_type: item.rail_type || "", stay_days: item.stay_days || null },
                         geometry: { type: name === "pois" ? "Point" : "LineString", coordinates: item.coordinates }
                     };
                 });
@@ -182,24 +202,37 @@
                     layout: { visibility: "visible" },
                     paint: name === "pois" ?
                         {
-                            "circle-radius": ["match", ["get", "kind"], "airport", 6, "station", 5, 3],
+                            "circle-radius": ["match", ["get", "kind"], "airport", 6, "station",
+                                ["interpolate", ["linear"], ["coalesce", ["get", "stay_days"], 1], 1, 5, 5, 8], 3],
                             "circle-color": ["match", ["get", "kind"], "airport", "#7045b5", "station", "#006e5b", colors[name]],
                             "circle-stroke-width": 1.5,
                             "circle-stroke-color": "#fff"
                         } :
                         { "line-color": colors[name], "line-width": 3, "line-opacity": 0.85 }
                 };
-                if (name !== "pois") {
+                if (name === "pois") {
+                    layer.filter = ["in", ["get", "kind"], ["literal", ["airport", "station"]]];
+                } else {
                     layer.layout["line-join"] = "round";
                     layer.layout["line-cap"] = "round";
                     if (name === "trains") {
                         layer.paint["line-color"] = ["match", ["get", "rail_type"],
-                            "conventional", "#24558e", "high_speed", "#78a5cc", colors.trains];
+                            "high_speed", "#14513b", "express", "#398365", "local", "#83b896", colors.trains];
                         layer.paint["line-opacity"] = 1;
                     }
                 }
                 map.addLayer(layer);
+                bindFeatureLayer("journey-" + name, name);
                 if (name === "pois") {
+                    map.addLayer({
+                        id: "journey-places", type: "circle", source: "journey-pois", minzoom: 9,
+                        filter: ["!", ["in", ["get", "kind"], ["literal", ["airport", "station"]]]],
+                        paint: {
+                            "circle-radius": 3, "circle-color": colors.pois,
+                            "circle-stroke-width": 1.5, "circle-stroke-color": "#fff"
+                        }
+                    });
+                    bindFeatureLayer("journey-places", name);
                     ["station", "airport"].forEach(function (kind) {
                         map.addLayer({
                             id: "journey-" + kind + "-labels", type: "symbol", source: "journey-pois",
@@ -220,12 +253,6 @@
                         });
                     });
                 }
-                map.on("click", "journey-" + name, function (event) {
-                    var item = event.features[0].properties;
-                    note.textContent = itemLabel(name, item) + ": " + item.name;
-                });
-                map.on("mouseenter", "journey-" + name, function () { map.getCanvas().style.cursor = "pointer"; });
-                map.on("mouseleave", "journey-" + name, function () { map.getCanvas().style.cursor = ""; });
             });
         });
     } catch (error) {

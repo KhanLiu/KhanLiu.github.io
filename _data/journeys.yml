@@ -3,9 +3,10 @@
 # start_date and end_date are inclusive; omit both when dates are unknown.
 # Optional detail layers (all coordinates are [longitude, latitude]):
 # pois: [{name: "Place", coordinates: [longitude, latitude], kind: "station", label: "Station"}]
+# Station markers may include stay_days to reflect time spent at the destination.
 # For distant transport points, focus: false keeps the initial map centered on the destination.
 # flights, trains, tracks: [{name: "Route", coordinates: [[longitude, latitude], [longitude, latitude]]}]
-# Trains may specify rail_type: conventional or high_speed.
+# Trains may specify rail_type: high_speed, express or local.
 # Use schematic: true for straight-line route illustrations, not actual tracks.
 # Only add verified places and routes; overview points are not treated as POIs.
 - id: helsinki
@@ -87,7 +88,7 @@
   # Public destination locations, rounded from OpenStreetMap.
   pois:
     - {name: "桃园国际机场 TPE", coordinates: [121.2346, 25.0793], kind: airport, label: TPE}
-    - {name: "台北车站 Taipei", coordinates: [121.5171, 25.0477], kind: station, label: "台北 Taipei"}
+    - {name: "台北车站 Taipei", coordinates: [121.5171, 25.0477], kind: station, label: "台北 Taipei", stay_days: 5}
     - {name: "国立中正纪念堂", coordinates: [121.5218, 25.0346]}
     - {name: "自由广场", coordinates: [121.5187, 25.0362]}
     - {name: "西门町", coordinates: [121.5073, 25.0421]}
@@ -98,21 +99,21 @@
     - {name: "北投温泉地区", coordinates: [121.5072, 25.1366]}
     - {name: "阳明山", coordinates: [121.5527, 25.1806]}
     - {name: "淡水老街", coordinates: [121.4410, 25.1696]}
-    - {name: "花莲站 Hualien", coordinates: [121.6010, 23.9926], kind: station, label: "花莲 Hualien"}
+    - {name: "花莲站 Hualien", coordinates: [121.6010, 23.9926], kind: station, label: "花莲 Hualien", stay_days: 2}
     - {name: "七星潭", coordinates: [121.6242, 24.0384]}
     - {name: "东大门夜市", coordinates: [121.6119, 23.9723]}
     - {name: "太鲁阁", coordinates: [121.4903, 24.2134]}
     - {name: "清水断崖", coordinates: [121.6929, 24.2186]}
     - {name: "崇德海滩", coordinates: [121.6587, 24.1804]}
-    - {name: "玉里站 Yuli", coordinates: [121.3116, 23.3316], kind: station, label: "玉里 Yuli"}
-    - {name: "台东站 Taitung", coordinates: [121.1234, 22.7926], kind: station, label: "台东 Taitung"}
+    - {name: "玉里站 Yuli", coordinates: [121.3116, 23.3316], kind: station, label: "玉里 Yuli", stay_days: 1}
+    - {name: "台东站 Taitung", coordinates: [121.1234, 22.7926], kind: station, label: "台东 Taitung", stay_days: 2}
     - {name: "台东转运站", coordinates: [121.1480, 22.7514]}
     - {name: "台东森林公园", coordinates: [121.1588, 22.7663]}
     - {name: "台东海滨公园", coordinates: [121.1597, 22.7508]}
-    - {name: "台南站 Tainan", coordinates: [120.2133, 22.9971], kind: station, label: "台南 Tainan"}
+    - {name: "台南站 Tainan", coordinates: [120.2133, 22.9971], kind: station, label: "台南 Tainan", stay_days: 3}
     - {name: "国立台湾历史博物馆", coordinates: [120.2352, 23.0584]}
     - {name: "高雄", coordinates: [120.3120, 22.6203]}
-    - {name: "高雄站 Kaohsiung", coordinates: [120.3021, 22.6396], kind: station, label: "高雄 Kaohsiung"}
+    - {name: "高雄站 Kaohsiung", coordinates: [120.3021, 22.6396], kind: station, label: "高雄 Kaohsiung", stay_days: 2}
     - {name: "沙仑站 Shalun", coordinates: [120.2863, 22.9239], kind: station, label: "沙仑 Shalun"}
     - {name: "板桥站 Banqiao", coordinates: [121.4646, 25.0152], kind: station, label: "板桥 Banqiao"}
     - {name: "国家人权博物馆", coordinates: [121.5320, 24.9884]}
@@ -151,7 +152,7 @@
   # https://www.openstreetmap.org/copyright
   trains:
     - name: "台北站 → 花莲站（OpenStreetMap 铁路走向）"
-      rail_type: conventional
+      rail_type: express
       coordinates:
         - [121.517338, 25.047730]
         - [121.521024, 25.047053]
@@ -547,7 +548,7 @@
         - [121.605779, 24.002756]
         - [121.601528, 23.994018]
     - name: "花莲站 → 玉里站（OpenStreetMap 铁路走向）"
-      rail_type: conventional
+      rail_type: express
       coordinates:
         - [121.600206, 23.991318]
         - [121.591952, 23.974588]
@@ -642,7 +643,7 @@
         - [121.312429, 23.337552]
         - [121.311702, 23.333319]
     - name: "玉里站 → 台东站（OpenStreetMap 铁路走向）"
-      rail_type: conventional
+      rail_type: express
       coordinates:
         - [121.311236, 23.329911]
         - [121.310454, 23.322948]
@@ -742,8 +743,8 @@
         - [121.123636, 22.805284]
         - [121.123613, 22.803518]
         - [121.122365, 22.793499]
-    - name: "台东站 → 台南站（OpenStreetMap 铁路走向）"
-      rail_type: conventional
+    - name: "台东站 → 高雄站（OpenStreetMap 铁路走向）"
+      rail_type: express
       coordinates:
         - [121.122197, 22.792228]
         - [121.121494, 22.787493]
@@ -968,6 +969,10 @@
         - [120.356778, 22.631563]
         - [120.349703, 22.632977]
         - [120.318703, 22.638432]
+        - [120.301832, 22.639525]
+    - name: "高雄站 → 台南站（OpenStreetMap 铁路走向）"
+      rail_type: local
+      coordinates:
         - [120.301832, 22.639525]
         - [120.299127, 22.639895]
         - [120.296620, 22.640011]
