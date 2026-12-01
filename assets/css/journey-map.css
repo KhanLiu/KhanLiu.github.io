@@ -7,7 +7,6 @@
 .journey-legend__mark { width: 8px; height: 8px; border-radius: 50%; }
 .journey-legend__mark--started { background: #0065bd; }
 .journey-legend__mark--upcoming { background: #e87722; }
-.journey-legend__mark--undated { background: #777f7b; }
 .journey-list { border-top: 1px solid #e8e9e4; }
 .journey-list summary { padding: 12px 0 2px; color: #344f43; cursor: pointer; font-size: .85rem; font-weight: 600; }
 .journey-list summary span { color: #89978e; font-weight: 400; }

@@ -3,7 +3,7 @@
     var status = document.getElementById("map-status");
     var svg = document.getElementById("world-map");
     var list = document.getElementById("journey-list");
-    var statusLabels = { started: "Past / ongoing", upcoming: "Upcoming", undated: "Date unknown" };
+    var statusLabels = { started: "Past", upcoming: "Future", undated: "Date not set" };
     var journeys;
 
     function showError(message, error) {

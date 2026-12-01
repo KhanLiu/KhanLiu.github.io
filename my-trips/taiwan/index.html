@@ -1,12 +1,13 @@
 ---
 ---
+{% assign taiwan = site.data.journeys | where: 'id', 'taiwan' | first %}
 <!doctype html>
 <html lang="en">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#f8f8f5">
-    <meta name="description" content="An example Taiwan journey, ready to be planned.">
+    <meta name="description" content="Taiwan journey dates and example itinerary notes.">
     <title>Taiwan · My Trips</title>
     <link rel="stylesheet" href="{{ '/assets/css/my-trips.css' | relative_url }}">
 </head>
@@ -21,17 +22,17 @@
         <a class="detail__back" href="{{ '/my-trips/' | relative_url }}">← Back to all journeys</a>
         <div class="detail__hero">
             <div>
-                <p class="eyebrow"><span class="eyebrow__dot"></span> EXAMPLE JOURNEY</p>
+                <p class="eyebrow"><span class="eyebrow__dot"></span> JOURNEY / EXAMPLE NOTES</p>
                 <h1>Taiwan<span class="heading-dot">.</span></h1>
-                <p class="detail__subtitle">An island of possibilities, waiting to be explored.</p>
+                <p class="detail__subtitle">A journey through Taiwan.</p>
             </div>
             <span class="detail__number" aria-hidden="true">01</span>
         </div>
-        <p class="sample-note">This is an illustrative trip template, not a confirmed itinerary or personal travel record.</p>
+        <p class="sample-note">The dates are provided; the itinerary and notes below are illustrative, not a confirmed plan.</p>
         <div class="detail__meta">
-            <div><span>WHEN</span><strong>Dates to be decided</strong></div>
+            <div><span>WHEN</span><strong>{{ taiwan.start_date | replace: '-', '.' | escape }} – {{ taiwan.end_date | replace: '-', '.' | escape }}</strong></div>
             <div><span>DURATION</span><strong>To be decided</strong></div>
-            <div><span>STATUS</span><strong>To be decided</strong></div>
+            <div><span>STATUS</span><strong><a href="{{ '/my-trips/journey/' | relative_url }}?trip=taiwan">See trip map</a></strong></div>
         </div>
         <div class="detail__content">
             <section>
@@ -42,7 +43,7 @@
             <section>
                 <p class="eyebrow">02 / THE PLAN</p>
                 <h2>Itinerary</h2>
-                <p>No stops have been added yet. Dates, destinations and activities are all waiting to be decided.</p>
+                <p>No stops or activities have been added yet.</p>
                 <div class="detail__placeholder"><span aria-hidden="true">—</span><div><strong>First stop</strong><br>Place, date and notes to be added</div></div>
             </section>
             <section>
