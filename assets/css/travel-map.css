@@ -85,6 +85,10 @@ input {
     font-size: 0.9rem;
 }
 
+.site-header--life-map .site-header__nav {
+    font-size: 1rem;
+}
+
 main {
     flex: 1;
     min-height: 0;
@@ -659,6 +663,10 @@ main {
 
     .site-header--life-map .site-header__admin {
         font-size: 0.84rem;
+    }
+
+    .site-header--life-map .site-header__nav {
+        font-size: 0.9rem;
     }
 
     .travel-map {

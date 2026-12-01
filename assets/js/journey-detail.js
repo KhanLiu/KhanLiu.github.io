@@ -38,8 +38,9 @@
 
     document.title = journey.title + " · My Trips";
     document.getElementById("journey-title").textContent = journey.title;
-    description.textContent = (typeof journey.date === "string" && journey.date.trim() ?
-        journey.date : "Dates not specified") + " · overview locations are approximate.";
+    description.textContent = (journey.start_date && journey.end_date ?
+        journey.start_date.replace(/-/g, ".") + " – " + journey.end_date.replace(/-/g, ".") :
+        "Dates not specified") + " · overview locations are approximate.";
     layerControls.hidden = false;
 
     if (journey.id === "taiwan") {

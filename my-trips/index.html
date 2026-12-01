@@ -9,14 +9,14 @@
     <meta name="description" content="Explore journeys on an Equal Earth map.">
     <title>My Trips · Zihan Liu</title>
     <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-    <link rel="stylesheet" href="{{ '/assets/css/travel-map.css' | relative_url }}?v=22">
-    <link rel="stylesheet" href="{{ '/assets/css/journey-map.css' | relative_url }}?v=2">
+    <link rel="stylesheet" href="{{ '/assets/css/travel-map.css' | relative_url }}?v=23">
+    <link rel="stylesheet" href="{{ '/assets/css/journey-map.css' | relative_url }}?v=3">
 </head>
 <body>
     <header class="site-header site-header--life-map">
         <a class="site-header__name" href="{{ '/' | relative_url }}">Zihan Liu</a>
         <span class="site-header__separator" aria-hidden="true">|</span>
-        <a class="site-header__admin" href="{{ '/' | relative_url }}">Life Map</a>
+        <a class="site-header__admin site-header__nav" href="{{ '/' | relative_url }}">Life Map</a>
         <span class="site-header__separator" aria-hidden="true">|</span>
         <span class="site-header__title" aria-current="page">My Trips</span>
     </header>
@@ -27,14 +27,18 @@
             </div>
             <aside class="travel-map__panel journey-panel">
                 <h1 id="journey-title">My Trips</h1>
-                <p class="journey-intro">Select a point to open a journey.</p>
                 <p id="map-status" class="travel-map__map-status" role="status" hidden></p>
-                <p class="journey-intro">{{ site.data.journeys.size }} journeys · locations are approximate</p>
+                <p class="journey-intro">{{ site.data.journeys.size }} journeys</p>
+                <div class="journey-legend" aria-label="Journey status legend">
+                    <span><i class="journey-legend__mark journey-legend__mark--started" aria-hidden="true"></i>Past / ongoing</span>
+                    <span><i class="journey-legend__mark journey-legend__mark--upcoming" aria-hidden="true"></i>Upcoming</span>
+                    <span><i class="journey-legend__mark journey-legend__mark--undated" aria-hidden="true"></i>Date unknown</span>
+                </div>
                 <details class="journey-list">
                     <summary>All journeys <span>({{ site.data.journeys.size }})</span></summary>
-                    <ul>
+                    <ul id="journey-list">
                         {% for journey in site.data.journeys %}
-                        <li><a href="{{ '/my-trips/journey/' | relative_url }}?trip={{ journey.id | url_encode }}">{{ journey.title | escape }}</a></li>
+                        <li data-journey-id="{{ journey.id | escape }}"><a href="{{ '/my-trips/journey/' | relative_url }}?trip={{ journey.id | url_encode }}">{{ journey.title | escape }}</a></li>
                         {% endfor %}
                     </ul>
                 </details>
@@ -46,6 +50,6 @@
     <script id="journeys-data" type="application/json">{{ site.data.journeys | jsonify | replace: '</', '<\/' }}</script>
     <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js" defer></script>
     <script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js" defer></script>
-    <script src="{{ '/assets/js/my-trips.js' | relative_url }}?v=2" defer></script>
+    <script src="{{ '/assets/js/my-trips.js' | relative_url }}?v=3" defer></script>
 </body>
 </html>
