@@ -90,11 +90,13 @@
         showStatus(invalid + " invalid layer item(s) could not be shown. Check journey data.");
     }
     var railLegend = document.getElementById("rail-legend");
-    ["high_speed", "express", "local"].forEach(function (type) {
-        var exists = layers.trains.some(function (item) { return item.rail_type === type; });
-        document.getElementById("rail-legend-" + type).hidden = !exists;
-        if (exists) railLegend.hidden = false;
-    });
+    if (journey.show_rail_legend !== false) {
+        ["high_speed", "express", "local"].forEach(function (type) {
+            var exists = layers.trains.some(function (item) { return item.rail_type === type; });
+            document.getElementById("rail-legend-" + type).hidden = !exists;
+            if (exists) railLegend.hidden = false;
+        });
+    }
 
     var itemList = document.getElementById("journey-items-list");
     if (total) document.getElementById("journey-items").hidden = false;

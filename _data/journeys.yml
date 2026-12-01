@@ -7,6 +7,7 @@
 # For distant transport points, focus: false keeps the initial map centered on the destination.
 # flights, trains, tracks: [{name: "Route", coordinates: [[longitude, latitude], [longitude, latitude]]}]
 # Trains may specify rail_type: high_speed, express or local.
+# Set show_rail_legend: false to hide the detail map's rail legend.
 # Use schematic: true for straight-line route illustrations, not actual tracks.
 # Only add verified places and routes; overview points are not treated as POIs.
 - id: helsinki
@@ -85,6 +86,7 @@
   end_date: "2026-12-24"
   points: [[121.0, 23.7]]
   path: /my-trips/taiwan/
+  show_rail_legend: false
   # Public destination locations, rounded from OpenStreetMap.
   pois:
     - {name: "桃园国际机场 TPE", coordinates: [121.2346, 25.0793], kind: airport, label: TPE}
