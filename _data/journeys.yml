@@ -1,10 +1,45 @@
-# Add a journey here and create a matching detail page at its path.
-# Coordinates are [longitude, latitude]; status is either upcoming or past.
+# Coordinates are approximate map locations, not confirmed itineraries.
+# Each journey may have multiple points; dates and status are deliberately unspecified.
+- id: helsinki
+  title: Helsinki
+  points: [[24.94, 60.17]]
+- id: venice-milan
+  title: Venice & Milan
+  points: [[12.34, 45.44], [9.19, 45.46]]
+- id: cape-town
+  title: Cape Town
+  points: [[18.42, -33.92]]
+- id: malta
+  title: Malta
+  points: [[14.51, 35.90]]
+- id: stockholm
+  title: Stockholm
+  points: [[18.07, 59.33]]
+- id: japan
+  title: Japan
+  points: [[138.25, 36.20]]
+- id: scotland
+  title: Scotland
+  points: [[-4.20, 56.49]]
+- id: western-canada
+  title: Western Canada
+  points: [[-120.0, 53.0]]
+- id: barcelona
+  title: Barcelona
+  points: [[2.17, 41.39]]
+- id: eastern-canada
+  title: Eastern Canada
+  points: [[-73.0, 47.0]]
+- id: guangxi
+  title: Guangxi
+  points: [[108.32, 23.83]]
+- id: yunnan
+  title: Yunnan
+  points: [[101.49, 25.04]]
+- id: budapest
+  title: Budapest
+  points: [[19.04, 47.50]]
 - id: taiwan
   title: Taiwan
-  subtitle: A journey waiting to take shape
-  status: upcoming
-  date: Dates to be decided
-  label: Example trip
-  coordinates: [121.0, 23.7]
+  points: [[121.0, 23.7]]
   path: /my-trips/taiwan/

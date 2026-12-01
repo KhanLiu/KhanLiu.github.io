@@ -1,0 +1,18 @@
+.journey-panel { width: min(340px, calc(100% - 56px)); }
+.journey-panel h1 { margin: 0 0 8px; color: #293b36; font: 400 1.35rem Georgia, serif; }
+.journey-intro { margin: 0 0 12px; color: #6b7972; font-size: .8rem; line-height: 1.5; }
+.journey-selection { padding: 12px 0; border-top: 1px solid #e8e9e4; }
+.journey-selection h2 { margin: 0 0 7px; color: #293b36; font: 400 1.2rem Georgia, serif; }
+.journey-selection p { margin: 0 0 8px; color: #6b7972; font-size: .8rem; line-height: 1.5; }
+.journey-selection a, .journey-list__link { color: #8d5d42; font-size: .78rem; }
+.journey-list { border-top: 1px solid #e8e9e4; }
+.journey-list summary { padding: 12px 0 2px; color: #344f43; cursor: pointer; font-size: .85rem; font-weight: 600; }
+.journey-list summary span { color: #89978e; font-weight: 400; }
+.journey-list ul { margin: 8px 0 0; padding: 0; list-style: none; }
+.journey-list li { display: flex; align-items: center; justify-content: space-between; gap: 8px; border-top: 1px solid #edf0eb; }
+.journey-list__button { flex: 1; padding: 8px 0; border: 0; background: transparent; color: #52635b; cursor: pointer; font-size: .8rem; text-align: left; }
+.journey-list__button:hover, .journey-list__button[aria-pressed="true"] { color: #0065bd; }
+.journey-panel :focus-visible { outline: 2px solid #0065bd; outline-offset: 2px; }
+@media (max-width: 600px) {
+    .journey-panel { width: min(300px, calc(100% - 80px)); max-height: min(45%, 320px); }
+}
