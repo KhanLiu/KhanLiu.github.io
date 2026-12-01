@@ -120,7 +120,7 @@
             container: "journey-globe",
             style: "https://tiles.openfreemap.org/styles/positron",
             center: points[0],
-            zoom: 4.5,
+            zoom: 7.3,
             minZoom: 0.8,
             maxZoom: 12,
             projection: { type: "globe" },
@@ -131,7 +131,7 @@
         map.addControl(new window.maplibregl.NavigationControl({ visualizePitch: false }), "top-right");
         map.addControl(new window.maplibregl.AttributionControl({
             compact: true,
-            customAttribution: "Map data © OpenStreetMap contributors · OpenFreeMap"
+            customAttribution: 'Map and railway data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors</a> (ODbL) · OpenFreeMap'
         }), "bottom-right");
         map.on("error", function (event) {
             showStatus("The globe is having trouble loading map data. Check your connection.", event.error);
@@ -139,12 +139,13 @@
         map.on("load", function () {
             map.setProjection({ type: "globe" });
             var padding = initialPadding();
-            if (points.length === 1) {
-                map.jumpTo({ center: points[0], zoom: 4.5, padding: padding });
+            var focusPoints = points.concat(layers.pois.map(function (item) { return item.coordinates; }));
+            if (focusPoints.length === 1) {
+                map.jumpTo({ center: focusPoints[0], zoom: 7.3, padding: padding });
             } else {
                 var bounds = new window.maplibregl.LngLatBounds();
-                points.forEach(function (point) { bounds.extend(point); });
-                map.fitBounds(bounds, { padding: padding, maxZoom: 5, duration: 0 });
+                focusPoints.forEach(function (point) { bounds.extend(point); });
+                map.fitBounds(bounds, { padding: padding, maxZoom: 7, duration: 0 });
             }
             map.addSource("journey-locations", {
                 type: "geojson",
@@ -166,6 +167,13 @@
                     };
                 });
                 map.addSource("journey-" + name, { type: "geojson", data: { type: "FeatureCollection", features: features } });
+                if (name !== "pois") {
+                    map.addLayer({
+                        id: "journey-" + name + "-casing", type: "line", source: "journey-" + name,
+                        layout: { "line-join": "round", "line-cap": "round" },
+                        paint: { "line-color": "#ffffff", "line-width": 6, "line-opacity": 0.8 }
+                    });
+                }
                 var layer = {
                     id: "journey-" + name,
                     type: name === "pois" ? "circle" : "line",
@@ -178,7 +186,6 @@
                 if (name !== "pois") {
                     layer.layout["line-join"] = "round";
                     layer.layout["line-cap"] = "round";
-                    if (name === "flights") layer.paint["line-dasharray"] = [2, 2];
                 }
                 map.addLayer(layer);
                 map.on("click", "journey-" + name, function (event) {
