@@ -11,7 +11,7 @@
     <link rel="preconnect" href="https://tiles.openfreemap.org" crossorigin>
     <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.css">
     <link rel="stylesheet" href="{{ '/assets/css/travel-map.css' | relative_url }}?v=22">
-    <link rel="stylesheet" href="{{ '/assets/css/journey-map.css' | relative_url }}?v=5">
+    <link rel="stylesheet" href="{{ '/assets/css/journey-map.css' | relative_url }}?v=6">
 </head>
 <body>
     <header class="site-header site-header--life-map">
@@ -26,11 +26,14 @@
                 <a class="journey-back" href="{{ '/my-trips/' | relative_url }}">← All journeys</a>
                 <h1 id="journey-title">Journey</h1>
                 <p id="journey-description" class="journey-intro">Loading journey…</p>
+                <div id="rail-legend" class="rail-legend" aria-label="Railway types" hidden>
+                    <span id="rail-legend-conventional" hidden><i class="rail-legend__line rail-legend__line--conventional" aria-hidden="true"></i>Conventional rail</span>
+                    <span id="rail-legend-high_speed" hidden><i class="rail-legend__line rail-legend__line--high-speed" aria-hidden="true"></i>High-speed rail</span>
+                </div>
                 <p id="globe-status" class="travel-map__map-status" role="status" hidden></p>
                 <p id="journey-note" class="journey-note" aria-live="polite"></p>
-                <p id="journey-route-disclaimer" class="journey-note" hidden>标注为示意的线路并非实际轨迹。</p>
-                <details id="journey-items" class="journey-list" hidden>
-                    <summary>Layer items</summary>
+                <details id="journey-items" class="journey-list journey-accessible-list" hidden>
+                    <summary>Map features (keyboard)</summary>
                     <ul id="journey-items-list"></ul>
                 </details>
                 <noscript><p class="journey-intro">JavaScript is required to display journey details.</p></noscript>
@@ -39,6 +42,6 @@
     </main>
     <script id="journeys-data" type="application/json">{{ site.data.journeys | jsonify | replace: '</', '<\/' }}</script>
     <script src="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.js" defer></script>
-    <script src="{{ '/assets/js/journey-detail.js' | relative_url }}?v=8" defer></script>
+    <script src="{{ '/assets/js/journey-detail.js' | relative_url }}?v=9" defer></script>
 </body>
 </html>

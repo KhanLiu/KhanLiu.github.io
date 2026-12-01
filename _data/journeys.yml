@@ -5,6 +5,7 @@
 # pois: [{name: "Place", coordinates: [longitude, latitude], kind: "station", label: "Station"}]
 # For distant transport points, focus: false keeps the initial map centered on the destination.
 # flights, trains, tracks: [{name: "Route", coordinates: [[longitude, latitude], [longitude, latitude]]}]
+# Trains may specify rail_type: conventional or high_speed.
 # Use schematic: true for straight-line route illustrations, not actual tracks.
 # Only add verified places and routes; overview points are not treated as POIs.
 - id: helsinki
@@ -150,6 +151,7 @@
   # https://www.openstreetmap.org/copyright
   trains:
     - name: "台北站 → 花莲站（OpenStreetMap 铁路走向）"
+      rail_type: conventional
       coordinates:
         - [121.517338, 25.047730]
         - [121.521024, 25.047053]
@@ -545,6 +547,7 @@
         - [121.605779, 24.002756]
         - [121.601528, 23.994018]
     - name: "花莲站 → 玉里站（OpenStreetMap 铁路走向）"
+      rail_type: conventional
       coordinates:
         - [121.600206, 23.991318]
         - [121.591952, 23.974588]
@@ -639,6 +642,7 @@
         - [121.312429, 23.337552]
         - [121.311702, 23.333319]
     - name: "玉里站 → 台东站（OpenStreetMap 铁路走向）"
+      rail_type: conventional
       coordinates:
         - [121.311236, 23.329911]
         - [121.310454, 23.322948]
@@ -739,6 +743,7 @@
         - [121.123613, 22.803518]
         - [121.122365, 22.793499]
     - name: "台东站 → 台南站（OpenStreetMap 铁路走向）"
+      rail_type: conventional
       coordinates:
         - [121.122197, 22.792228]
         - [121.121494, 22.787493]
@@ -1037,6 +1042,7 @@
         - [120.212161, 22.992238]
         - [120.213129, 22.996026]
     - name: "高铁台南站（沙仑） → 板桥站（OpenStreetMap 铁路走向）"
+      rail_type: high_speed
       coordinates:
         - [120.286308, 22.924898]
         - [120.277768, 22.941944]

@@ -21,6 +21,12 @@
             Math.abs(point[0]) <= 180 && Math.abs(point[1]) <= 90;
     }
 
+    function itemLabel(name, item) {
+        if (name === "trains" && item.rail_type === "high_speed") return "High-speed rail";
+        if (name === "trains" && item.rail_type === "conventional") return "Conventional rail";
+        return labels[name];
+    }
+
     try {
         var journeys = JSON.parse(document.getElementById("journeys-data").textContent);
         var id = new URLSearchParams(window.location.search).get("trip");
@@ -64,11 +70,12 @@
     if (invalid) {
         showStatus(invalid + " invalid layer item(s) could not be shown. Check journey data.");
     }
-    if (["flights", "trains", "tracks"].some(function (name) {
-        return layers[name].some(function (item) { return item.schematic === true; });
-    })) {
-        document.getElementById("journey-route-disclaimer").hidden = false;
-    }
+    var railLegend = document.getElementById("rail-legend");
+    ["conventional", "high_speed"].forEach(function (type) {
+        var exists = layers.trains.some(function (item) { return item.rail_type === type; });
+        document.getElementById("rail-legend-" + type).hidden = !exists;
+        if (exists) railLegend.hidden = false;
+    });
 
     var itemList = document.getElementById("journey-items-list");
     if (total) document.getElementById("journey-items").hidden = false;
@@ -78,9 +85,9 @@
             var button = document.createElement("button");
             button.type = "button";
             button.className = "journey-item";
-            button.textContent = labels[name] + ": " + item.name;
+            button.textContent = itemLabel(name, item) + ": " + item.name;
             button.addEventListener("click", function () {
-                note.textContent = labels[name] + ": " + item.name;
+                note.textContent = itemLabel(name, item) + ": " + item.name;
                 if (!map) return;
                 if (name === "pois") {
                     map.flyTo({ center: item.coordinates, zoom: 10 });
@@ -152,22 +159,11 @@
                 focusPoints.forEach(function (point) { bounds.extend(point); });
                 map.fitBounds(bounds, { padding: padding, maxZoom: 7, duration: 0 });
             }
-            map.addSource("journey-locations", {
-                type: "geojson",
-                data: { type: "FeatureCollection", features: points.map(function (point) {
-                    return { type: "Feature", properties: {}, geometry: { type: "Point", coordinates: point } };
-                }) }
-            });
-            map.addLayer({
-                id: "journey-locations", type: "circle", source: "journey-locations",
-                paint: { "circle-radius": 5, "circle-color": "#0065bd", "circle-stroke-width": 1.5, "circle-stroke-color": "#fff" }
-            });
-
             layerNames.forEach(function (name) {
                 var features = layers[name].map(function (item) {
                     return {
                         type: "Feature",
-                        properties: { name: item.name, kind: item.kind || "", label: item.label || "" },
+                        properties: { name: item.name, kind: item.kind || "", label: item.label || "", rail_type: item.rail_type || "" },
                         geometry: { type: name === "pois" ? "Point" : "LineString", coordinates: item.coordinates }
                     };
                 });
@@ -196,6 +192,11 @@
                 if (name !== "pois") {
                     layer.layout["line-join"] = "round";
                     layer.layout["line-cap"] = "round";
+                    if (name === "trains") {
+                        layer.paint["line-color"] = ["match", ["get", "rail_type"],
+                            "conventional", "#24558e", "high_speed", "#78a5cc", colors.trains];
+                        layer.paint["line-opacity"] = 1;
+                    }
                 }
                 map.addLayer(layer);
                 if (name === "pois") {
@@ -220,7 +221,8 @@
                     });
                 }
                 map.on("click", "journey-" + name, function (event) {
-                    note.textContent = labels[name] + ": " + event.features[0].properties.name;
+                    var item = event.features[0].properties;
+                    note.textContent = itemLabel(name, item) + ": " + item.name;
                 });
                 map.on("mouseenter", "journey-" + name, function () { map.getCanvas().style.cursor = "pointer"; });
                 map.on("mouseleave", "journey-" + name, function () { map.getCanvas().style.cursor = ""; });
