@@ -110,9 +110,9 @@
         var panel = document.querySelector(".journey-panel").getBoundingClientRect();
         if (canvas.width <= 600) {
             return { top: Math.min(panel.bottom - canvas.top + 16, canvas.height * 0.48),
-                right: 20, bottom: 40, left: 20 };
+                right: 20, bottom: 90, left: 20 };
         }
-        return { top: 24, right: 32, bottom: 40, left: Math.min(panel.right - canvas.left + 24, canvas.width * 0.4) };
+        return { top: 24, right: 32, bottom: 90, left: Math.min(panel.right - canvas.left + 24, canvas.width * 0.4) };
     }
 
     try {
@@ -139,7 +139,9 @@
         map.on("load", function () {
             map.setProjection({ type: "globe" });
             var padding = initialPadding();
-            var focusPoints = points.concat(layers.pois.map(function (item) { return item.coordinates; }));
+            var focusPoints = points.concat(layers.pois.filter(function (item) {
+                return item.focus !== false;
+            }).map(function (item) { return item.coordinates; }));
             if (focusPoints.length === 1) {
                 map.jumpTo({ center: focusPoints[0], zoom: 7.3, padding: padding });
             } else {
@@ -162,7 +164,7 @@
                 var features = layers[name].map(function (item) {
                     return {
                         type: "Feature",
-                        properties: { name: item.name },
+                        properties: { name: item.name, kind: item.kind || "", label: item.label || "" },
                         geometry: { type: name === "pois" ? "Point" : "LineString", coordinates: item.coordinates }
                     };
                 });
@@ -180,7 +182,12 @@
                     source: "journey-" + name,
                     layout: { visibility: "visible" },
                     paint: name === "pois" ?
-                        { "circle-radius": 6, "circle-color": colors[name], "circle-stroke-width": 2, "circle-stroke-color": "#fff" } :
+                        {
+                            "circle-radius": ["match", ["get", "kind"], "airport", 6, "station", 5, 3],
+                            "circle-color": ["match", ["get", "kind"], "airport", "#7045b5", "station", "#006e5b", colors[name]],
+                            "circle-stroke-width": 1.5,
+                            "circle-stroke-color": "#fff"
+                        } :
                         { "line-color": colors[name], "line-width": 3, "line-opacity": 0.85 }
                 };
                 if (name !== "pois") {
@@ -188,6 +195,27 @@
                     layer.layout["line-cap"] = "round";
                 }
                 map.addLayer(layer);
+                if (name === "pois") {
+                    ["station", "airport"].forEach(function (kind) {
+                        map.addLayer({
+                            id: "journey-" + kind + "-labels", type: "symbol", source: "journey-pois",
+                            filter: ["==", ["get", "kind"], kind],
+                            layout: {
+                                "text-field": ["get", "label"],
+                                "text-font": ["Noto Sans Bold"],
+                                "text-size": 11,
+                                "text-anchor": kind === "airport" ? "bottom" : "top",
+                                "text-offset": kind === "airport" ? [0, -0.8] : [0, 0.8],
+                                "text-allow-overlap": kind === "airport"
+                            },
+                            paint: {
+                                "text-color": kind === "airport" ? "#57328f" : "#005b4c",
+                                "text-halo-color": "#fff",
+                                "text-halo-width": 1.5
+                            }
+                        });
+                    });
+                }
                 map.on("click", "journey-" + name, function (event) {
                     note.textContent = labels[name] + ": " + event.features[0].properties.name;
                 });
