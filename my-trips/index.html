@@ -1,0 +1,89 @@
+---
+---
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f8f8f5">
+    <meta name="description" content="A collection of past and future journeys.">
+    <title>My Trips · Zihan Liu</title>
+    <link rel="preconnect" href="https://unpkg.com" crossorigin>
+    <link rel="preconnect" href="https://tiles.openfreemap.org" crossorigin>
+    <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.css">
+    <link rel="stylesheet" href="{{ '/assets/css/my-trips.css' | relative_url }}">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-header__name" href="{{ '/' | relative_url }}">Zihan Liu</a>
+        <span class="site-header__separator" aria-hidden="true">/</span>
+        <span aria-current="page">My Trips</span>
+        <a class="site-header__back" href="{{ '/' | relative_url }}">Life Map <span aria-hidden="true">↗</span></a>
+    </header>
+    <main>
+        <section class="intro">
+            <div>
+                <p class="eyebrow"><span class="eyebrow__dot"></span> A PERSONAL TRAVEL JOURNAL</p>
+                <h1>My Trips<span class="heading-dot">.</span></h1>
+                <p class="intro__copy">Places I've been, places I'm dreaming of, and the journeys in between.</p>
+            </div>
+            <p class="intro__aside">A little collection of<br>adventures, near &amp; far <span aria-hidden="true">↗</span></p>
+        </section>
+
+        <section class="explore" aria-labelledby="explore-title">
+            <div class="section-heading">
+                <div><p class="eyebrow">01 / EXPLORE</p><h2 id="explore-title">A world of journeys</h2></div>
+                <p>Spin the globe · select a journey</p>
+            </div>
+            <div class="globe-wrap">
+                <div id="journey-globe" class="globe" aria-label="Interactive globe showing journey destinations"></div>
+                <div class="globe-note"><span class="globe-note__icon" aria-hidden="true">✳</span><span>THE WORLD IS WIDE<br><strong>Where to next?</strong></span></div>
+                <p class="globe-hint">Drag to explore <span aria-hidden="true">↗</span></p>
+                <p id="globe-status" class="globe-status" role="status" hidden></p>
+            </div>
+        </section>
+
+        <section class="journeys" aria-labelledby="journeys-title">
+            <div class="section-heading">
+                <div><p class="eyebrow">02 / THE COLLECTION</p><h2 id="journeys-title">Journeys, near &amp; far</h2></div>
+                <p>Every trip has a story.</p>
+            </div>
+            <p class="sample-note">The Taiwan trip below is an example, not a confirmed travel record.</p>
+            <div class="journey-group">
+                <div class="journey-group__heading"><h3>Upcoming &amp; planning</h3><span>LOOKING AHEAD</span></div>
+                <div class="journey-list">
+                    {% assign upcoming = site.data.journeys | where: 'status', 'upcoming' %}
+                    {% for journey in upcoming %}
+                    <a class="journey-card" id="journey-{{ journey.id | escape }}" href="{{ journey.path | relative_url }}">
+                        <span class="journey-card__number">0{{ forloop.index }}</span>
+                        <span class="journey-card__body"><span class="journey-card__label">{{ journey.label | escape }} · {{ journey.date | escape }}</span><strong>{{ journey.title | escape }}</strong><span>{{ journey.subtitle | escape }}</span></span>
+                        <span class="journey-card__arrow" aria-hidden="true">↗</span>
+                    </a>
+                    {% else %}
+                    <p class="empty-state">No upcoming journeys yet. The next adventure is still unwritten.</p>
+                    {% endfor %}
+                </div>
+            </div>
+            <div class="journey-group">
+                <div class="journey-group__heading"><h3>Past journeys</h3><span>LOOKING BACK</span></div>
+                <div class="journey-list">
+                    {% assign past = site.data.journeys | where: 'status', 'past' %}
+                    {% for journey in past %}
+                    <a class="journey-card" id="journey-{{ journey.id | escape }}" href="{{ journey.path | relative_url }}">
+                        <span class="journey-card__number">0{{ forloop.index }}</span>
+                        <span class="journey-card__body"><span class="journey-card__label">{{ journey.label | escape }} · {{ journey.date | escape }}</span><strong>{{ journey.title | escape }}</strong><span>{{ journey.subtitle | escape }}</span></span>
+                        <span class="journey-card__arrow" aria-hidden="true">↗</span>
+                    </a>
+                    {% else %}
+                    <p class="empty-state">No past journeys added yet. Stories will find their place here.</p>
+                    {% endfor %}
+                </div>
+            </div>
+        </section>
+    </main>
+    <footer class="footer"><span>ZIHAN LIU / MY TRIPS</span><span>Made for the journey, not just the destination.</span></footer>
+    <script id="journeys-data" type="application/json">{{ site.data.journeys | jsonify | replace: '</', '<\/' }}</script>
+    <script src="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.js" defer></script>
+    <script src="{{ '/assets/js/my-trips.js' | relative_url }}" defer></script>
+</body>
+</html>

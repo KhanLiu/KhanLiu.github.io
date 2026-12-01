@@ -1,0 +1,10 @@
+# Add a journey here and create a matching detail page at its path.
+# Coordinates are [longitude, latitude]; status is either upcoming or past.
+- id: taiwan
+  title: Taiwan
+  subtitle: A journey waiting to take shape
+  status: upcoming
+  date: Dates to be decided
+  label: Example trip
+  coordinates: [121.0, 23.7]
+  path: /my-trips/taiwan/
