@@ -110,12 +110,22 @@
         return;
     }
 
+    function initialPadding() {
+        var canvas = document.getElementById("journey-globe").getBoundingClientRect();
+        var panel = document.querySelector(".journey-panel").getBoundingClientRect();
+        if (canvas.width <= 600) {
+            return { top: Math.min(panel.bottom - canvas.top + 16, canvas.height * 0.48),
+                right: 20, bottom: 40, left: 20 };
+        }
+        return { top: 24, right: 32, bottom: 40, left: Math.min(panel.right - canvas.left + 24, canvas.width * 0.4) };
+    }
+
     try {
         map = new window.maplibregl.Map({
             container: "journey-globe",
             style: "https://tiles.openfreemap.org/styles/positron",
             center: points[0],
-            zoom: 2.5,
+            zoom: 4.5,
             minZoom: 0.8,
             maxZoom: 12,
             projection: { type: "globe" },
@@ -133,6 +143,14 @@
         });
         map.on("load", function () {
             map.setProjection({ type: "globe" });
+            var padding = initialPadding();
+            if (points.length === 1) {
+                map.jumpTo({ center: points[0], zoom: 4.5, padding: padding });
+            } else {
+                var bounds = new window.maplibregl.LngLatBounds();
+                points.forEach(function (point) { bounds.extend(point); });
+                map.fitBounds(bounds, { padding: padding, maxZoom: 5, duration: 0 });
+            }
             map.addSource("journey-locations", {
                 type: "geojson",
                 data: { type: "FeatureCollection", features: points.map(function (point) {
