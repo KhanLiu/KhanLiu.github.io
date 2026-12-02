@@ -194,6 +194,10 @@
         map.on("load", function () {
             mapReady = true;
             map.setProjection({ type: "globe" });
+            map.addImage("flight-direction-arrow", createFlightDirectionArrow(), {
+                pixelRatio: 2,
+                sdf: true
+            });
             map.addSource("travel-places", {
                 type: "geojson",
                 data: createVisitFeatures()
@@ -234,6 +238,25 @@
                 }
             });
             map.addLayer({
+                id: "travel-flight-route-casing",
+                type: "line",
+                source: "travel-flights",
+                filter: ["all",
+                    ["==", ["get", "kind"], "route"],
+                    ["==", ["get", "upcoming"], false]
+                ],
+                layout: {
+                    visibility: "none",
+                    "line-join": "round",
+                    "line-cap": "round"
+                },
+                paint: {
+                    "line-color": "#f8f8f5",
+                    "line-width": ["case", ["==", ["get", "selected"], true], 5.4, 3.8],
+                    "line-opacity": ["case", ["==", ["get", "selected"], true], 0.9, 0.68]
+                }
+            });
+            map.addLayer({
                 id: "travel-flight-route",
                 type: "line",
                 source: "travel-flights",
@@ -247,9 +270,30 @@
                     "line-cap": "round"
                 },
                 paint: {
-                    "line-color": "#7c3aed",
-                    "line-width": ["case", ["==", ["get", "selected"], true], 3.5, 1.5],
-                    "line-opacity": ["case", ["==", ["get", "selected"], true], 0.95, 0.22]
+                    "line-color": ["case", ["==", ["get", "selected"], true], "#d97652", "#557f8b"],
+                    "line-width": ["case", ["==", ["get", "selected"], true], 3.1,
+                        ["interpolate", ["linear"], ["get", "flightCount"], 1, 1.15, 4, 1.55, 10, 2.1]],
+                    "line-opacity": ["case", ["==", ["get", "selected"], true], 0.98, 0.48]
+                }
+            });
+            map.addLayer({
+                id: "travel-flight-route-upcoming-casing",
+                type: "line",
+                source: "travel-flights",
+                filter: ["all",
+                    ["==", ["get", "kind"], "route"],
+                    ["==", ["get", "upcoming"], true]
+                ],
+                layout: {
+                    visibility: "none",
+                    "line-join": "round",
+                    "line-cap": "round"
+                },
+                paint: {
+                    "line-color": "#f8f8f5",
+                    "line-dasharray": [2.4, 1.6],
+                    "line-width": ["case", ["==", ["get", "selected"], true], 5.4, 3.8],
+                    "line-opacity": ["case", ["==", ["get", "selected"], true], 0.9, 0.68]
                 }
             });
             map.addLayer({
@@ -266,10 +310,10 @@
                     "line-cap": "round"
                 },
                 paint: {
-                    "line-color": "#9b7be5",
-                    "line-dasharray": [2, 1.5],
-                    "line-width": ["case", ["==", ["get", "selected"], true], 3.5, 1.75],
-                    "line-opacity": ["case", ["==", ["get", "selected"], true], 0.95, 0.8]
+                    "line-color": ["case", ["==", ["get", "selected"], true], "#d97652", "#c68b67"],
+                    "line-dasharray": [2.4, 1.6],
+                    "line-width": ["case", ["==", ["get", "selected"], true], 3.1, 1.7],
+                    "line-opacity": ["case", ["==", ["get", "selected"], true], 0.98, 0.9]
                 }
             });
             map.addLayer({
@@ -283,17 +327,19 @@
                 layout: {
                     visibility: "none",
                     "symbol-placement": "line",
-                    "symbol-spacing": 260,
-                    "text-field": "▶",
-                    "text-size": 10,
-                    "text-rotation-alignment": "map",
-                    "text-keep-upright": false
+                    "symbol-spacing": 420,
+                    "icon-image": "flight-direction-arrow",
+                    "icon-size": 0.58,
+                    "icon-rotation-alignment": "map",
+                    "icon-keep-upright": false,
+                    "icon-allow-overlap": true,
+                    "icon-ignore-placement": true
                 },
                 paint: {
-                    "text-color": "#7c3aed",
-                    "text-opacity": ["case", ["==", ["get", "selected"], true], 0.95, 0.25],
-                    "text-halo-color": "#fffdfb",
-                    "text-halo-width": 1
+                    "icon-color": ["case", ["==", ["get", "selected"], true], "#d97652", "#557f8b"],
+                    "icon-opacity": ["case", ["==", ["get", "selected"], true], 1, 0.72],
+                    "icon-halo-color": "#f8f8f5",
+                    "icon-halo-width": 1
                 }
             });
             map.addLayer({
@@ -307,17 +353,19 @@
                 layout: {
                     visibility: "none",
                     "symbol-placement": "line",
-                    "symbol-spacing": 260,
-                    "text-field": "▶",
-                    "text-size": 10,
-                    "text-rotation-alignment": "map",
-                    "text-keep-upright": false
+                    "symbol-spacing": 420,
+                    "icon-image": "flight-direction-arrow",
+                    "icon-size": 0.58,
+                    "icon-rotation-alignment": "map",
+                    "icon-keep-upright": false,
+                    "icon-allow-overlap": true,
+                    "icon-ignore-placement": true
                 },
                 paint: {
-                    "text-color": "#9b7be5",
-                    "text-opacity": ["case", ["==", ["get", "selected"], true], 0.95, 0.8],
-                    "text-halo-color": "#fffdfb",
-                    "text-halo-width": 1
+                    "icon-color": ["case", ["==", ["get", "selected"], true], "#d97652", "#c68b67"],
+                    "icon-opacity": ["case", ["==", ["get", "selected"], true], 1, 0.95],
+                    "icon-halo-color": "#f8f8f5",
+                    "icon-halo-width": 1
                 }
             });
             map.addLayer({
@@ -378,6 +426,7 @@
                 });
             });
             ["travel-flight-route", "travel-flight-route-upcoming",
+                "travel-flight-direction", "travel-flight-direction-upcoming",
                 "travel-flight-airport", "travel-flight-airport-code"].forEach(function (layerId) {
                 map.on("mouseenter", layerId, function () {
                     map.getCanvas().style.cursor = "pointer";
@@ -390,6 +439,7 @@
                 if (viewMode !== "flights") return;
                 var features = map.queryRenderedFeatures(event.point, {
                     layers: ["travel-flight-airport-code", "travel-flight-airport",
+                        "travel-flight-direction-upcoming", "travel-flight-direction",
                         "travel-flight-route-upcoming", "travel-flight-route"]
                 });
                 var airportFeature = features.find(function (feature) {
@@ -486,15 +536,9 @@
         var features = [];
         var airportsByCode = Object.create(null);
         var routeDirections = Object.create(null);
-        flights.forEach(function (flight) {
-            routeDirections[flight.origin.airport + ">" + flight.destination.airport] = true;
-        });
+        var routeGroups = Object.create(null);
         flights.forEach(function (flight, index) {
-            var origin = [flight.origin.coordinates[1], flight.origin.coordinates[0]];
-            var destination = [flight.destination.coordinates[1], flight.destination.coordinates[0]];
-            var hasReturnRoute = Boolean(routeDirections[
-                flight.destination.airport + ">" + flight.origin.airport
-            ]);
+            routeDirections[flight.origin.airport + ">" + flight.destination.airport] = true;
             [flight.origin, flight.destination].forEach(function (endpoint) {
                 if (!airportsByCode[endpoint.airport]) {
                     airportsByCode[endpoint.airport] = {
@@ -507,20 +551,46 @@
                 airportsByCode[endpoint.airport].flightCount += 1;
                 if (!flight._upcoming) airportsByCode[endpoint.airport].visitedBefore = true;
             });
-            var routeSelected = index === selectedFlightIndex || (selectedAirportCode
-                && (flight.origin.airport === selectedAirportCode
-                    || flight.destination.airport === selectedAirportCode));
+
+            var routeKey = flight.origin.airport + ">" + flight.destination.airport
+                + (flight._upcoming ? "|upcoming" : "|completed");
+            if (!routeGroups[routeKey]) {
+                routeGroups[routeKey] = {
+                    origin: flight.origin,
+                    destination: flight.destination,
+                    upcoming: flight._upcoming,
+                    indexes: []
+                };
+            }
+            routeGroups[routeKey].indexes.push(index);
+        });
+
+        Object.keys(routeGroups).forEach(function (routeKey) {
+            var route = routeGroups[routeKey];
+            var selectedRouteIndex = route.indexes.indexOf(selectedFlightIndex);
+            var index = selectedRouteIndex >= 0
+                ? selectedFlightIndex
+                : route.indexes[route.indexes.length - 1];
+            var origin = [route.origin.coordinates[1], route.origin.coordinates[0]];
+            var destination = [route.destination.coordinates[1], route.destination.coordinates[0]];
+            var hasReturnRoute = Boolean(routeDirections[
+                route.destination.airport + ">" + route.origin.airport
+            ]);
+            var routeSelected = selectedRouteIndex >= 0 || (selectedAirportCode
+                && (route.origin.airport === selectedAirportCode
+                    || route.destination.airport === selectedAirportCode));
             features.push({
                 type: "Feature",
                 properties: {
                     kind: "route",
                     index: index,
+                    flightCount: route.indexes.length,
                     selected: Boolean(routeSelected),
-                    upcoming: flight._upcoming
+                    upcoming: route.upcoming
                 },
                 geometry: {
                     type: "MultiLineString",
-                    coordinates: createGreatCircleSegments(origin, destination, hasReturnRoute ? 2.2 : 0)
+                    coordinates: createGreatCircleSegments(origin, destination, hasReturnRoute ? 3.2 : 0)
                 }
             });
         });
@@ -546,6 +616,22 @@
             });
         });
         return { type: "FeatureCollection", features: features };
+    }
+
+    function createFlightDirectionArrow() {
+        var canvas = document.createElement("canvas");
+        canvas.width = 24;
+        canvas.height = 24;
+        var context = canvas.getContext("2d");
+        context.fillStyle = "#fff";
+        context.beginPath();
+        context.moveTo(4, 2);
+        context.lineTo(22, 12);
+        context.lineTo(4, 22);
+        context.lineTo(8, 12);
+        context.closePath();
+        context.fill();
+        return context.getImageData(0, 0, canvas.width, canvas.height);
     }
 
     function placeRadiusExpression(halo) {
@@ -824,7 +910,8 @@
             .forEach(function (layerId) {
             map.setLayoutProperty(layerId, "visibility", cityVisibility);
         });
-        ["travel-flight-route", "travel-flight-route-upcoming",
+        ["travel-flight-route-casing", "travel-flight-route", "travel-flight-route-upcoming-casing",
+            "travel-flight-route-upcoming",
             "travel-flight-direction", "travel-flight-direction-upcoming",
             "travel-flight-airport", "travel-flight-airport-code"]
             .forEach(function (layerId) {
