@@ -4,7 +4,7 @@
     var visits = [];
     var flights = [];
     var airports = Object.create(null);
-    var livedAirportCodes = { WUH: true, TNA: true, MUC: true, VIE: true };
+    var livedAirportCodes = Object.create(null);
     var map = null;
     var mapReady = false;
     var selectedIndex = -1;
@@ -61,35 +61,47 @@
         demoNotice = document.getElementById("travel-demo-notice");
 
         try {
-            visits = JSON.parse(document.getElementById("travel-data").textContent);
+            var dataset = JSON.parse(document.getElementById("travel-dataset").textContent);
+            var citiesById = Object.create(null);
+            dataset.cities.forEach(function (city) {
+                citiesById[city.id] = city;
+            });
+            visits = dataset.city_visits.map(function (visit) {
+                var city = citiesById[visit.city_id];
+                if (!city) return null;
+                return Object.assign({}, visit, {
+                    city: city.name,
+                    country: city.country,
+                    coordinates: [city.coordinates[1], city.coordinates[0]],
+                    lived_here: city.lived_here === true
+                });
+            }).filter(Boolean);
+            airports = Object.create(null);
+            dataset.airports.forEach(function (airport) {
+                var city = citiesById[airport.city_id];
+                airports[airport.code] = {
+                    city: city ? city.name : "",
+                    country: city ? city.country : "",
+                    coordinates: [airport.coordinates[1], airport.coordinates[0]]
+                };
+                if (city && city.lived_here) livedAirportCodes[airport.code] = true;
+            });
+            flights = dataset.flights.filter(function (flight) {
+                return typeof flight.date === "string";
+            });
         } catch (error) {
-            showError("The travel data could not be read. Check the YAML syntax in _data/trips.yml.");
+            showError("The travel dataset could not be read. Check its JSON structure.");
             return;
         }
 
         if (!Array.isArray(visits)) {
-            showError("Travel data must be a list of visits in _data/trips.yml.");
+            showError("The travel dataset is missing its city visit table.");
             return;
-        }
-
-        try {
-            var flightData = JSON.parse(document.getElementById("flight-data").textContent);
-            if (Array.isArray(flightData)) {
-                flights = flightData;
-            } else if (flightData && typeof flightData === "object") {
-                airports = flightData.airports || Object.create(null);
-                flights = flightData.flights;
-            } else {
-                flights = flightData;
-            }
-        } catch (error) {
-            flights = [];
-            addStatus("Flight data could not be read. Check the YAML syntax in _data/flights.yml.");
         }
 
         if (!Array.isArray(flights)) {
             flights = [];
-            addStatus("Flight data must be a list in _data/flights.yml.");
+            addStatus("The flight table is missing from the travel dataset.");
         }
 
         var rejectedVisits = visits.length - visits.filter(isValidVisit).length;
@@ -142,11 +154,11 @@
 
         if (rejectedVisits) {
             addStatus(rejectedVisits + " visit" + (rejectedVisits === 1 ? " was" : "s were")
-                + " skipped because its data is incomplete or invalid. Check _data/trips.yml.");
+                + " skipped because its data is incomplete or invalid. Check the travel dataset city records.");
         }
         if (rejectedFlights) {
             addStatus(rejectedFlights + " flight" + (rejectedFlights === 1 ? " was" : "s were")
-                + " skipped because its data is incomplete or invalid. Check _data/flights.yml.");
+                + " skipped because its data is incomplete or invalid. Check the travel dataset flight records.");
         }
 
         elements.citiesButton.addEventListener("click", function () {
@@ -155,6 +167,9 @@
         elements.flightsButton.addEventListener("click", function () {
             setViewMode("flights");
         });
+        if (root.dataset.initialView === "flights") {
+            setViewMode("flights");
+        }
         if (visits.length) {
             elements.empty.hidden = true;
             elements.cityStory.hidden = true;
@@ -270,10 +285,10 @@
                     "line-cap": "round"
                 },
                 paint: {
-                    "line-color": ["case", ["==", ["get", "selected"], true], "#d97652", "#557f8b"],
+                    "line-color": ["case", ["==", ["get", "selected"], true], "#d97652", "#426b78"],
                     "line-width": ["case", ["==", ["get", "selected"], true], 3.1,
                         ["interpolate", ["linear"], ["get", "flightCount"], 1, 1.15, 4, 1.55, 10, 2.1]],
-                    "line-opacity": ["case", ["==", ["get", "selected"], true], 0.98, 0.48]
+                    "line-opacity": ["case", ["==", ["get", "selected"], true], 0.98, 0.7]
                 }
             });
             map.addLayer({
@@ -291,9 +306,8 @@
                 },
                 paint: {
                     "line-color": "#f8f8f5",
-                    "line-dasharray": [2.4, 1.6],
                     "line-width": ["case", ["==", ["get", "selected"], true], 5.4, 3.8],
-                    "line-opacity": ["case", ["==", ["get", "selected"], true], 0.9, 0.68]
+                    "line-opacity": ["case", ["==", ["get", "selected"], true], 0.9, 0.62]
                 }
             });
             map.addLayer({
@@ -310,10 +324,9 @@
                     "line-cap": "round"
                 },
                 paint: {
-                    "line-color": ["case", ["==", ["get", "selected"], true], "#d97652", "#c68b67"],
-                    "line-dasharray": [2.4, 1.6],
+                    "line-color": ["case", ["==", ["get", "selected"], true], "#d97652", "#b0a193"],
                     "line-width": ["case", ["==", ["get", "selected"], true], 3.1, 1.7],
-                    "line-opacity": ["case", ["==", ["get", "selected"], true], 0.98, 0.9]
+                    "line-opacity": ["case", ["==", ["get", "selected"], true], 0.98, 0.82]
                 }
             });
             map.addLayer({
@@ -362,8 +375,8 @@
                     "icon-ignore-placement": true
                 },
                 paint: {
-                    "icon-color": ["case", ["==", ["get", "selected"], true], "#d97652", "#c68b67"],
-                    "icon-opacity": ["case", ["==", ["get", "selected"], true], 1, 0.95],
+                    "icon-color": ["case", ["==", ["get", "selected"], true], "#d97652", "#b0a193"],
+                    "icon-opacity": ["case", ["==", ["get", "selected"], true], 1, 0.82],
                     "icon-halo-color": "#f8f8f5",
                     "icon-halo-width": 1
                 }
@@ -590,7 +603,8 @@
                 },
                 geometry: {
                     type: "MultiLineString",
-                    coordinates: createGreatCircleSegments(origin, destination, hasReturnRoute ? 3.2 : 0)
+                    coordinates: createGreatCircleSegments(origin, destination,
+                        hasReturnRoute ? getReciprocalRouteOffset(origin, destination) : 0)
                 }
             });
         });
@@ -786,6 +800,18 @@
             Math.cos(latitude) * Math.sin(longitude),
             Math.sin(latitude)
         ];
+    }
+
+    function getReciprocalRouteOffset(start, end) {
+        var startVector = coordinateToVector(start);
+        var endVector = coordinateToVector(end);
+        var dot = Math.max(-1, Math.min(1,
+            startVector[0] * endVector[0] + startVector[1] * endVector[1] + startVector[2] * endVector[2]));
+        var distanceDegrees = Math.acos(dot) * 180 / Math.PI;
+
+        // Keep short regional returns close together (HKG–WUH is a good example),
+        // while allowing long-haul reciprocal arcs enough separation to read clearly.
+        return Math.max(0.42, Math.min(1.9, distanceDegrees * 0.04));
     }
 
     function vectorToCoordinate(vector) {

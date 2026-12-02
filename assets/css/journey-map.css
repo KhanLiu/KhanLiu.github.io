@@ -2,6 +2,8 @@
 .journey-overview .journey-panel { top: auto; bottom: 24px; }
 .journey-panel h1 { margin: 0 0 8px; color: #293b36; font: 400 1.35rem Georgia, serif; }
 .journey-intro { margin: 0 0 12px; color: #6b7972; font-size: .8rem; line-height: 1.5; }
+.journey-flights-link { display: inline-flex; gap: 7px; align-items: center; margin: 0 0 14px; color: #496d69; font-size: .8rem; font-weight: 600; text-decoration: none; }
+.journey-flights-link:hover, .journey-edit-link:hover { color: #b36545; }
 .journey-legend { display: flex; flex-wrap: wrap; gap: 7px 12px; margin: 0 0 12px; color: #6b7972; font-size: .7rem; }
 .journey-legend span { display: inline-flex; align-items: center; gap: 5px; }
 .journey-legend__mark { width: 8px; height: 8px; border-radius: 50%; }
@@ -39,6 +41,7 @@
 .world-attribution { position: absolute; right: 12px; bottom: 8px; margin: 0; padding: 4px 6px; background: rgba(255,255,253,.85); color: #61736b; font-size: .65rem; }
 .world-attribution a { color: inherit; }
 .journey-back { display: inline-block; margin-bottom: 15px; color: #61736b; font-size: .8rem; text-decoration: none; }
+.journey-edit-link { float: right; margin: 0 0 15px 12px; color: #496d69; font-size: .78rem; font-weight: 600; text-decoration: none; }
 .journey-note { margin: 12px 0 0; color: #6b7972; font-size: .75rem; line-height: 1.5; }
 .journey-note:empty { display: none; }
 @media (max-width: 600px) {

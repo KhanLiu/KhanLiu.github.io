@@ -166,6 +166,26 @@ main {
     clip-path: inset(50%);
 }
 
+.travel-map__page-heading {
+    margin: 0 0 5px;
+    color: #233238;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: clamp(1.5rem, 3vw, 2rem);
+    font-weight: 500;
+    letter-spacing: -0.025em;
+}
+
+.travel-map__page-intro {
+    margin: 0 0 12px;
+    color: #68756f;
+    font-size: 0.88rem;
+    line-height: 1.5;
+}
+
+.my-trips-flights-page .travel-map__view-toggle {
+    display: none;
+}
+
 .travel-map__view-toggle {
     display: flex;
     gap: 6px;
@@ -260,16 +280,15 @@ main {
     height: 3px;
     border: 0;
     border-radius: 2px;
-    background: #557f8b;
+    background: #426b78;
 }
 
 .travel-map__legend-mark--upcoming {
     width: 18px;
-    height: 0;
+    height: 3px;
     border: 0;
-    border-top: 2px dashed #c68b67;
-    border-radius: 0;
-    background: transparent;
+    border-radius: 2px;
+    background: #b0a193;
 }
 
 .travel-map__legend-mark--unvisited {

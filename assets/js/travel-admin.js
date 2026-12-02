@@ -4,28 +4,173 @@
     var apiUrl = document.querySelector('meta[name="travel-admin-api"]').content.trim().replace(/\/+$/, "");
     var configured = /^https:\/\/khanliu-travel-admin\.[a-z0-9-]+\.workers\.dev$/i.test(apiUrl);
     var tokenKey = "travel-admin-session";
+    var pageSize = 40;
+    var dataset = null;
+    var activeTable = "cities";
+    var contextTripId = new URLSearchParams(window.location.search).get("trip") || "";
+    var page = 0;
+    var pendingDialogUpdate = null;
+    var dirty = false;
+    var busy = false;
+
+    var tableConfigs = {
+        cities: {
+            label: "Cities",
+            description: "Canonical city locations. Coordinates are stored as [longitude, latitude].",
+            idField: "id",
+            fields: [
+                { key: "id", label: "City ID", type: "readonly" },
+                { key: "name", label: "City", type: "text" },
+                { key: "country", label: "Country / region", type: "text" },
+                { key: "coordinates", label: "Coordinates", type: "json" },
+                { key: "lived_here", label: "Lived here", type: "checkbox" }
+            ],
+            prefix: "city"
+        },
+        city_visits: {
+            label: "City Visits",
+            description: "A dated visit or stay. Repeated visits stay separate and point to one canonical city.",
+            idField: "id",
+            fields: [
+                { key: "id", label: "Visit ID", type: "readonly" },
+                { key: "city_id", label: "City", type: "relation", table: "cities" },
+                { key: "date", label: "Month", type: "month" },
+                { key: "stay_days", label: "Overnight nights", type: "number", min: 0, max: 3660 },
+                { key: "trip_id", label: "Trip (optional)", type: "relation", table: "trips", optional: true },
+                { key: "title", label: "Title", type: "text" },
+                { key: "description", label: "Description", type: "longtext" }
+            ],
+            prefix: "visit"
+        },
+        trips: {
+            label: "Trips",
+            description: "Trip overview records. City membership is maintained in the Trip Cities table.",
+            idField: "id",
+            fields: [
+                { key: "id", label: "Trip ID", type: "readonly" },
+                { key: "title", label: "Title", type: "text" },
+                { key: "start_date", label: "Start", type: "date" },
+                { key: "end_date", label: "End", type: "date" },
+                { key: "points", label: "Overview points", type: "json" },
+                { key: "path", label: "Page path", type: "text" },
+                { key: "show_rail_legend", label: "Show rail legend", type: "checkbox" }
+            ],
+            prefix: "trip"
+        },
+        trip_cities: {
+            label: "Trip Cities",
+            description: "Many-to-many links that define which canonical cities belong to each trip.",
+            idField: "id",
+            fields: [
+                { key: "id", label: "Link ID", type: "readonly" },
+                { key: "trip_id", label: "Trip", type: "relation", table: "trips" },
+                { key: "city_id", label: "City", type: "relation", table: "cities" },
+                { key: "sort_order", label: "Order", type: "number", min: 0, max: 999 }
+            ],
+            prefix: "trip-city"
+        },
+        trip_details: {
+            label: "Trip Details",
+            description: "POIs and optional map tracks associated with one trip.",
+            idField: "id",
+            fields: [
+                { key: "id", label: "Detail ID", type: "readonly" },
+                { key: "trip_id", label: "Trip", type: "relation", table: "trips" },
+                { key: "type", label: "Type", type: "select", options: ["poi", "track"] },
+                { key: "name", label: "Name", type: "text" },
+                { key: "kind", label: "Category", type: "text" },
+                { key: "label", label: "Map label", type: "text" },
+                { key: "coordinates", label: "Coordinates / track", type: "json" },
+                { key: "stay_days", label: "Stay days", type: "number", min: 0, max: 3660 },
+                { key: "focus", label: "Focus map", type: "checkbox" }
+            ],
+            prefix: "detail"
+        },
+        flights: {
+            label: "Flights",
+            description: "One shared flight table powers Life Map, My Trips Flights and linked trip details.",
+            idField: "id",
+            fields: [
+                { key: "id", label: "Flight ID", type: "readonly" },
+                { key: "date", label: "Date", type: "date", optional: true },
+                { key: "airline", label: "Airline", type: "text" },
+                { key: "flight_number", label: "Flight number", type: "text" },
+                { key: "origin", label: "From", type: "relation", table: "airports", valueKey: "code" },
+                { key: "destination", label: "To", type: "relation", table: "airports", valueKey: "code" },
+                { key: "trip_id", label: "Trip (optional)", type: "relation", table: "trips", optional: true },
+                { key: "schematic", label: "Schematic", type: "checkbox" },
+                { key: "route_geometry", label: "Trip route shape", type: "json", optional: true }
+            ],
+            prefix: "flight"
+        },
+        airports: {
+            label: "Airports",
+            description: "IATA airport directory. Airport coordinates are [longitude, latitude].",
+            idField: "code",
+            fields: [
+                { key: "code", label: "IATA", type: "text", maxLength: 3 },
+                { key: "city_id", label: "City", type: "relation", table: "cities" },
+                { key: "coordinates", label: "Coordinates", type: "json" }
+            ],
+            prefix: "airport"
+        },
+        rail_trips: {
+            label: "Rail",
+            description: "Rail journeys and their route geometry, optionally linked to a trip.",
+            idField: "id",
+            fields: [
+                { key: "id", label: "Rail ID", type: "readonly" },
+                { key: "trip_id", label: "Trip (optional)", type: "relation", table: "trips", optional: true },
+                { key: "name", label: "Route name", type: "text" },
+                { key: "rail_type", label: "Rail type", type: "select", options: ["high_speed", "express", "local"] },
+                { key: "coordinates", label: "Route geometry", type: "json" }
+            ],
+            prefix: "rail"
+        },
+        road_trips: {
+            label: "Road",
+            description: "Road routes and journeys, optionally linked to a trip.",
+            idField: "id",
+            fields: [
+                { key: "id", label: "Road ID", type: "readonly" },
+                { key: "trip_id", label: "Trip (optional)", type: "relation", table: "trips", optional: true },
+                { key: "name", label: "Route name", type: "text" },
+                { key: "mode", label: "Mode", type: "text" },
+                { key: "date", label: "Date", type: "date", optional: true },
+                { key: "coordinates", label: "Route geometry", type: "json" }
+            ],
+            prefix: "road"
+        }
+    };
+
+    var tableOrder = ["cities", "city_visits", "trips", "trip_cities", "trip_details",
+        "flights", "airports", "rail_trips", "road_trips"];
     var elements = {
         status: document.getElementById("admin-status"),
         login: document.getElementById("admin-login"),
         logout: document.getElementById("admin-logout"),
         editor: document.getElementById("admin-editor"),
-        records: document.getElementById("admin-records"),
+        nav: document.getElementById("admin-nav"),
+        title: document.getElementById("admin-editor-title"),
+        description: document.getElementById("admin-table-description"),
         count: document.getElementById("admin-count"),
         filter: document.getElementById("admin-filter"),
+        head: document.getElementById("admin-table-head"),
+        rows: document.getElementById("admin-records"),
         add: document.getElementById("admin-add"),
         reload: document.getElementById("admin-reload"),
         save: document.getElementById("admin-save"),
-        flights: document.getElementById("admin-flights"),
-        flightCount: document.getElementById("admin-flight-count"),
-        flightAdd: document.getElementById("admin-flight-add"),
-        flightSave: document.getElementById("admin-flight-save"),
-        airports: document.getElementById("admin-airports"),
-        airportCount: document.getElementById("admin-airport-count"),
-        airportAdd: document.getElementById("admin-airport-add")
+        previous: document.getElementById("admin-page-prev"),
+        next: document.getElementById("admin-page-next"),
+        pageInfo: document.getElementById("admin-page-info"),
+        context: document.getElementById("admin-context"),
+        dialog: document.getElementById("admin-field-dialog"),
+        dialogTitle: document.getElementById("admin-dialog-title"),
+        dialogLabel: document.getElementById("admin-dialog-label"),
+        dialogValue: document.getElementById("admin-dialog-value"),
+        dialogError: document.getElementById("admin-dialog-error"),
+        dialogApply: document.getElementById("admin-dialog-apply")
     };
-    var trips = [];
-    var flights = [];
-    var airports = [];
 
     function setStatus(message, isError) {
         elements.status.textContent = message;
@@ -46,40 +191,34 @@
         var fragment = new URLSearchParams(window.location.hash.slice(1));
         var session = fragment.get("session");
         var error = fragment.get("error");
-
         if (session) {
             sessionStorage.setItem(tokenKey, session);
-            window.history.replaceState(null, "", window.location.pathname);
+            window.history.replaceState(null, "", window.location.pathname + window.location.search);
         }
         if (error) {
-            window.history.replaceState(null, "", window.location.pathname);
+            window.history.replaceState(null, "", window.location.pathname + window.location.search);
             var messages = {
                 rate_limited: "Too many sign-in attempts. Wait ten minutes before trying again.",
                 invalid_state: "Sign-in expired or could not be verified. Start again and finish within ten minutes.",
                 oauth_denied: "GitHub sign-in was cancelled or not approved.",
-                oauth_credentials: "GitHub rejected the OAuth Client ID/Secret pair. Verify they belong to the same OAuth App.",
-                oauth_redirect_uri: "GitHub rejected the callback URL. It must match the OAuth App callback URL.",
-                oauth_code: "GitHub rejected the one-time authorization code. Start sign-in again and complete it once.",
-                oauth_exchange: "GitHub could not complete sign-in. Check the OAuth app secret and callback URL.",
+                oauth_credentials: "GitHub rejected the OAuth Client ID/Secret pair.",
+                oauth_redirect_uri: "GitHub rejected the callback URL.",
+                oauth_code: "GitHub rejected the one-time authorization code.",
+                oauth_exchange: "GitHub could not complete sign-in.",
                 not_authorized: "This GitHub account is not authorized to edit these travel records."
             };
             setStatus(messages[error] || "GitHub sign-in failed (" + error + ").", true);
         }
-        return Boolean(error);
     }
 
     async function apiRequest(path, options) {
-        var headers = Object.assign({}, options && options.headers, {
-            Authorization: "Bearer " + getToken()
-        });
+        options = options || {};
+        var headers = Object.assign({}, options.headers, { Authorization: "Bearer " + getToken() });
         var response = await fetch(apiUrl + path, Object.assign({}, options, {
             headers: headers,
             cache: "no-store"
         }));
-        var body = await response.json().catch(function () {
-            return {};
-        });
-
+        var body = await response.json().catch(function () { return {}; });
         if (!response.ok) {
             if (response.status === 401) {
                 sessionStorage.removeItem(tokenKey);
@@ -90,504 +229,454 @@
         return body;
     }
 
-    function setBusy(busy) {
-        elements.add.disabled = busy;
-        elements.reload.disabled = busy;
-        elements.save.disabled = busy;
-        elements.flightAdd.disabled = busy;
-        elements.flightSave.disabled = busy;
-        elements.airportAdd.disabled = busy;
-        elements.login.disabled = busy || !configured;
-        elements.logout.disabled = busy;
-    }
-
-    function addInput(row, type, value, options) {
-        var cell = document.createElement("td");
-        var input = document.createElement("input");
-        input.type = type;
-        input.value = value;
-        input.setAttribute("aria-label", options.label);
-        if (options.min !== undefined) {
-            input.min = options.min;
-        }
-        if (options.max !== undefined) {
-            input.max = options.max;
-        }
-        if (options.step !== undefined) {
-            input.step = options.step;
-        }
-        input.addEventListener("input", function () {
-            options.update(input.value);
+    function setBusy(value) {
+        busy = value;
+        [elements.login, elements.logout, elements.add, elements.reload, elements.save,
+            elements.previous, elements.next].forEach(function (button) {
+            if (button) button.disabled = value;
         });
-        if (options.change) {
-            input.addEventListener("change", options.change);
-        }
-        cell.appendChild(input);
-        row.appendChild(cell);
+        Array.from(elements.nav.querySelectorAll("button")).forEach(function (button) {
+            button.disabled = value;
+        });
     }
 
-    function addAirportSelect(row, value, label, update) {
-        var cell = document.createElement("td");
+    function safeText(value) {
+        return value === undefined || value === null ? "" : String(value);
+    }
+
+    function relationRows(table) {
+        return dataset[table] || [];
+    }
+
+    function relationValue(table, row) {
+        if (table === "airports") return row.code;
+        if (table === "trips") return row.id;
+        return row.id;
+    }
+
+    function relationLabel(table, row) {
+        if (table === "cities") return row.name + " (" + row.country + ")";
+        if (table === "trips") return row.title + " (" + row.id + ")";
+        if (table === "airports") return row.code + " — " + row.city;
+        return safeText(relationValue(table, row));
+    }
+
+    function createRelationSelect(field, row) {
         var select = document.createElement("select");
-        select.setAttribute("aria-label", label);
-        var placeholder = document.createElement("option");
-        placeholder.value = "";
-        placeholder.textContent = "Select airport";
-        select.appendChild(placeholder);
-        airports.forEach(function (airport) {
+        select.setAttribute("aria-label", field.label);
+        if (field.optional) {
+            var emptyOption = document.createElement("option");
+            emptyOption.value = "";
+            emptyOption.textContent = "Not linked";
+            select.appendChild(emptyOption);
+        }
+        relationRows(field.table).forEach(function (related) {
             var option = document.createElement("option");
-            option.value = airport.code;
-            option.textContent = airport.code + " — " + airport.city + " (" + airport.country + ")";
+            option.value = relationValue(field.table, related);
+            option.textContent = relationLabel(field.table, related);
             select.appendChild(option);
         });
-        select.value = value || "";
+        select.value = row[field.key] === undefined || row[field.key] === null ? "" : row[field.key];
         select.addEventListener("change", function () {
-            update(select.value);
+            row[field.key] = select.value || null;
+            if (activeTable === "airports" && field.key === "city_id") {
+                var city = dataset.cities.find(function (item) { return item.id === select.value; });
+                if (city) {
+                    row.city = city.name;
+                    row.country = city.country;
+                }
+            }
+            markDirty();
+            if (activeTable === "airports" && field.key === "city_id") renderTable();
         });
-        cell.appendChild(select);
-        row.appendChild(cell);
+        return select;
     }
 
-    function addCheckbox(row, checked, label, update) {
-        var cell = document.createElement("td");
+    function createInput(field, row) {
+        if (field.type === "readonly") {
+            var readonly = document.createElement("span");
+            readonly.className = "admin__id";
+            readonly.textContent = safeText(row[field.key]);
+            readonly.title = readonly.textContent;
+            return readonly;
+        }
+        if (field.type === "relation") return createRelationSelect(field, row);
+        if (field.type === "select") {
+            var select = document.createElement("select");
+            select.setAttribute("aria-label", field.label);
+            field.options.forEach(function (optionValue) {
+                var option = document.createElement("option");
+                option.value = optionValue;
+                option.textContent = optionValue;
+                select.appendChild(option);
+            });
+            select.value = row[field.key] || field.options[0];
+            select.addEventListener("change", function () {
+                row[field.key] = select.value;
+                markDirty();
+            });
+            return select;
+        }
+        if (field.type === "json" || field.type === "longtext") {
+            var button = document.createElement("button");
+            button.type = "button";
+            button.className = "admin__edit-value";
+            if (field.type === "json") {
+                var value = row[field.key];
+                var count = Array.isArray(value) ? value.length : "";
+                button.textContent = value === undefined ? "Add value" :
+                    (Array.isArray(value) ? count + (count === 2 ? " points" : " items") : "Edit value");
+            } else {
+                button.textContent = row[field.key] ? "Edit text" : "Add text";
+            }
+            button.addEventListener("click", function () { openValueDialog(field, row); });
+            return button;
+        }
         var input = document.createElement("input");
-        input.type = "checkbox";
-        input.checked = checked;
-        input.setAttribute("aria-label", label);
-        input.addEventListener("change", function () {
-            update(input.checked);
-        });
-        cell.className = "admin__checkbox-cell";
-        cell.appendChild(input);
-        row.appendChild(cell);
-    }
-
-    function placeKey(trip) {
-        return trip.city.trim().toLocaleLowerCase() + "|" + trip.country.trim().toLocaleLowerCase();
-    }
-
-    function renderTrips() {
-        var query = elements.filter.value.trim().toLocaleLowerCase();
-        elements.records.textContent = "";
-        var livedPlaces = Object.create(null);
-        trips.forEach(function (trip) {
-            if (trip.lived_here === true) {
-                livedPlaces[placeKey(trip)] = true;
-            }
-        });
-        var visibleTrips = trips.filter(function (trip) {
-            return !query || (trip.city + " " + trip.country).toLocaleLowerCase().includes(query);
-        });
-        elements.count.textContent = "(" + visibleTrips.length + " shown / " + trips.length + ")";
-
-        visibleTrips.forEach(function (trip) {
-            var row = document.createElement("tr");
-            addInput(row, "month", trip.date.slice(0, 7), {
-                label: "Month for " + trip.city,
-                update: function (value) {
-                    trip.date = value ? value + "-01" : "";
-                }
+        if (field.type === "checkbox") {
+            input.type = "checkbox";
+            input.checked = row[field.key] === true;
+            input.setAttribute("aria-label", field.label);
+            input.addEventListener("change", function () {
+                row[field.key] = input.checked;
+                markDirty();
             });
-            addInput(row, "text", trip.city, {
-                label: "City",
-                update: function (value) { trip.city = value; }
-            });
-            addInput(row, "text", trip.country, {
-                label: "Country or area",
-                update: function (value) { trip.country = value; }
-            });
-            addInput(row, "number", String(trip.stay_days), {
-                label: "Overnight nights (0 = visited only)",
-                min: "0",
-                max: "3660",
-                step: "1",
-                update: function (value) {
-                    trip.stay_days = value === "" ? "" : Number(value);
-                }
-            });
-            addInput(row, "number", String(trip.coordinates[0]), {
-                label: "Approximate latitude",
-                min: "-90",
-                max: "90",
-                step: "0.01",
-                update: function (value) {
-                    trip.coordinates[0] = value === "" ? "" : Number(value);
-                }
-            });
-            addInput(row, "number", String(trip.coordinates[1]), {
-                label: "Approximate longitude",
-                min: "-180",
-                max: "180",
-                step: "0.01",
-                update: function (value) {
-                    trip.coordinates[1] = value === "" ? "" : Number(value);
-                }
-            });
-            var key = placeKey(trip);
-            addCheckbox(row, Boolean(livedPlaces[key]), "Mark " + trip.city + " as a place you lived", function (livedHere) {
-                trips.forEach(function (candidate) {
-                    if (placeKey(candidate) === key) {
-                        if (livedHere) {
-                            candidate.lived_here = true;
-                        } else {
-                            delete candidate.lived_here;
-                        }
-                    }
+            return input;
+        }
+        input.type = field.type === "month" ? "month" : field.type;
+        input.value = safeText(row[field.key]);
+        if (field.maxLength !== undefined) input.maxLength = field.maxLength;
+        input.setAttribute("aria-label", field.label);
+        if (field.min !== undefined) input.min = field.min;
+        if (field.max !== undefined) input.max = field.max;
+        if (field.optional) input.placeholder = "Optional";
+        input.addEventListener("input", function () {
+            var value = input.value;
+            if (field.type === "month") row[field.key] = value ? value + "-01" : "";
+            else if (field.type === "number") row[field.key] = value === "" ? "" : Number(value);
+            else if (field.type === "date" && field.optional && value === "") row[field.key] = null;
+            else if (activeTable === "airports" && field.key === "code") {
+                var oldCode = row.code;
+                value = value.trim().toUpperCase().slice(0, 3);
+                row.code = value;
+                input.value = value;
+                dataset.flights.forEach(function (flight) {
+                    if (flight.origin === oldCode) flight.origin = value;
+                    if (flight.destination === oldCode) flight.destination = value;
                 });
-                renderTrips();
-            });
+            } else row[field.key] = value;
+            markDirty();
+        });
+        return input;
+    }
 
-            var actionCell = document.createElement("td");
-            var removeButton = document.createElement("button");
-            removeButton.type = "button";
-            removeButton.className = "admin__remove";
-            removeButton.textContent = "Remove";
-            removeButton.setAttribute("aria-label", "Remove " + trip.city + " visit");
-            removeButton.addEventListener("click", function () {
-                trips.splice(trips.indexOf(trip), 1);
-                renderTrips();
+    function openValueDialog(field, row) {
+        pendingDialogUpdate = function (value) {
+            row[field.key] = value;
+            markDirty();
+            renderTable();
+        };
+        elements.dialogTitle.textContent = "Edit " + field.label.toLowerCase();
+        elements.dialogLabel.textContent = field.label + (field.type === "json" ? " (valid JSON)" : "");
+        elements.dialogValue.value = field.type === "json"
+            ? JSON.stringify(row[field.key] === undefined ? null : row[field.key], null, 2)
+            : safeText(row[field.key]);
+        elements.dialogError.textContent = "";
+        elements.dialog.showModal();
+        elements.dialogValue.focus();
+    }
+
+    function applyValueDialog() {
+        if (!pendingDialogUpdate) return;
+        var value = elements.dialogValue.value;
+        var fieldIsJson = elements.dialogLabel.textContent.indexOf("valid JSON") >= 0;
+        if (fieldIsJson) {
+            try {
+                value = JSON.parse(value);
+            } catch (error) {
+                elements.dialogError.textContent = "Enter valid JSON before applying this value.";
+                return;
+            }
+        }
+        pendingDialogUpdate(value);
+        pendingDialogUpdate = null;
+        elements.dialog.close();
+    }
+
+    function markDirty() {
+        dirty = true;
+        elements.save.textContent = "Save dataset ·";
+        setStatus("Unsaved changes. Save to validate and publish all linked tables.");
+    }
+
+    function visibleRows() {
+        var query = elements.filter.value.trim().toLocaleLowerCase();
+        var rows = relationRows(activeTable);
+        if (contextTripId) {
+            if (activeTable === "trips") rows = rows.filter(function (row) { return row.id === contextTripId; });
+            else if (tableConfigs[activeTable].fields.some(function (field) { return field.key === "trip_id"; })) {
+                rows = rows.filter(function (row) { return row.trip_id === contextTripId; });
+            }
+        }
+        if (query) rows = rows.filter(function (row) {
+            return JSON.stringify(row).toLocaleLowerCase().includes(query);
+        });
+        return rows;
+    }
+
+    function makeNav() {
+        elements.nav.textContent = "";
+        tableOrder.forEach(function (table) {
+            var button = document.createElement("button");
+            button.type = "button";
+            button.className = "admin__nav-button";
+            button.textContent = tableConfigs[table].label;
+            button.dataset.table = table;
+            button.setAttribute("aria-pressed", String(table === activeTable));
+            button.addEventListener("click", function () {
+                if (activeTable === table) return;
+                activeTable = table;
+                page = 0;
+                renderTable();
+                makeNav();
             });
-            actionCell.appendChild(removeButton);
-            row.appendChild(actionCell);
-            elements.records.appendChild(row);
+            elements.nav.appendChild(button);
         });
     }
 
-    function renderFlights() {
-        elements.flights.textContent = "";
-        elements.flightCount.textContent = "(" + flights.length + ")";
-        flights.forEach(function (flight) {
+    function deleteBlockReason(table, row) {
+        var id = row.id;
+        if (table === "cities") {
+            if (dataset.city_visits.some(function (item) { return item.city_id === id; })) return "city visits";
+            if (dataset.trip_cities.some(function (item) { return item.city_id === id; })) return "trip-city links";
+            if (dataset.airports.some(function (item) { return item.city_id === id; })) return "airports";
+        }
+        if (table === "trips") {
+            if (dataset.city_visits.some(function (item) { return item.trip_id === id; })) return "city visits";
+            if (dataset.trip_cities.some(function (item) { return item.trip_id === id; })) return "trip-city links";
+            if (dataset.trip_details.some(function (item) { return item.trip_id === id; })) return "trip details";
+            if (dataset.flights.some(function (item) { return item.trip_id === id; })) return "flights";
+            if (dataset.rail_trips.some(function (item) { return item.trip_id === id; })) return "rail routes";
+            if (dataset.road_trips.some(function (item) { return item.trip_id === id; })) return "road routes";
+        }
+        if (table === "airports") {
+            if (dataset.flights.some(function (item) { return item.origin === row.code || item.destination === row.code; })) {
+                return "flights";
+            }
+        }
+        return "";
+    }
+
+    function removeRow(table, row) {
+        var reason = deleteBlockReason(table, row);
+        if (reason) {
+            setStatus("Cannot remove this record while it is referenced by " + reason + ".", true);
+            return;
+        }
+        if (!window.confirm("Remove this " + tableConfigs[table].label.toLowerCase() + " record? Save the dataset to publish the change.")) {
+            return;
+        }
+        var index = dataset[table].indexOf(row);
+        if (index >= 0) dataset[table].splice(index, 1);
+        markDirty();
+        renderTable();
+    }
+
+    function renderTable() {
+        if (!dataset) return;
+        var config = tableConfigs[activeTable];
+        var filtered = visibleRows();
+        var totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
+        page = Math.min(page, totalPages - 1);
+        var start = page * pageSize;
+        var shown = filtered.slice(start, start + pageSize);
+        elements.title.firstChild.textContent = config.label + " ";
+        elements.count.textContent = "(" + filtered.length + " shown / " + relationRows(activeTable).length + ")";
+        elements.description.textContent = config.description;
+        elements.context.hidden = !contextTripId;
+        elements.context.textContent = contextTripId
+            ? "Trip context: " + (dataset.trips.find(function (trip) { return trip.id === contextTripId; }) || {}).title
+                + " · related tables are filtered to this trip where applicable."
+            : "";
+        elements.head.textContent = "";
+        elements.rows.textContent = "";
+        var header = document.createElement("tr");
+        config.fields.forEach(function (field) {
+            var th = document.createElement("th");
+            th.scope = "col";
+            th.textContent = field.label;
+            header.appendChild(th);
+        });
+        var actionHeader = document.createElement("th");
+        actionHeader.scope = "col";
+        actionHeader.textContent = "Actions";
+        header.appendChild(actionHeader);
+        elements.head.appendChild(header);
+
+        shown.forEach(function (record) {
             var row = document.createElement("tr");
-            addInput(row, "date", flight.date, {
-                label: "Flight date",
-                update: function (value) { flight.date = value; }
-            });
-            addInput(row, "text", flight.airline || "", {
-                label: "Airline",
-                update: function (value) { flight.airline = value; }
-            });
-            addInput(row, "text", flight.flight_number || "", {
-                label: "Flight number",
-                update: function (value) { flight.flight_number = value; }
-            });
-            addAirportSelect(row, flight.origin, "Origin airport", function (value) {
-                flight.origin = value;
-                renderAirports();
-            });
-            addAirportSelect(row, flight.destination, "Destination airport", function (value) {
-                flight.destination = value;
-                renderAirports();
+            config.fields.forEach(function (field) {
+                var cell = document.createElement("td");
+                cell.appendChild(createInput(field, record));
+                row.appendChild(cell);
             });
             var actionCell = document.createElement("td");
-            var removeButton = document.createElement("button");
-            removeButton.type = "button";
-            removeButton.className = "admin__remove";
-            removeButton.textContent = "Remove";
-            removeButton.setAttribute("aria-label", "Remove flight " + (flight.flight_number || ""));
-            removeButton.addEventListener("click", function () {
-                flights.splice(flights.indexOf(flight), 1);
-                renderFlights();
-                renderAirports();
-            });
-            actionCell.appendChild(removeButton);
+            var remove = document.createElement("button");
+            remove.type = "button";
+            remove.className = "admin__remove";
+            remove.textContent = "Remove";
+            remove.setAttribute("aria-label", "Remove " + config.label + " record");
+            remove.addEventListener("click", function () { removeRow(activeTable, record); });
+            actionCell.appendChild(remove);
             row.appendChild(actionCell);
-            elements.flights.appendChild(row);
+            elements.rows.appendChild(row);
         });
-    }
 
-    function renderAirports() {
-        elements.airports.textContent = "";
-        elements.airportCount.textContent = "(" + airports.length + ")";
-        airports.slice().sort(function (a, b) {
-            return a.code.localeCompare(b.code);
-        }).forEach(function (airport) {
-            var row = document.createElement("tr");
-            addInput(row, "text", airport.code, {
-                label: "IATA airport code",
-                update: function (value) { airport.code = value.toUpperCase(); },
-                change: function () {
-                    airport.code = airport.code.trim().toUpperCase();
-                    renderAirports();
-                    renderFlights();
-                }
-            });
-            addInput(row, "text", airport.city, {
-                label: "Airport city",
-                update: function (value) { airport.city = value; }
-            });
-            addInput(row, "text", airport.country, {
-                label: "Airport country or region",
-                update: function (value) { airport.country = value; }
-            });
-            addInput(row, "number", String(airport.coordinates[0]), {
-                label: "Airport latitude",
-                min: "-90",
-                max: "90",
-                step: "0.0001",
-                update: function (value) {
-                    airport.coordinates[0] = value === "" ? "" : Number(value);
-                }
-            });
-            addInput(row, "number", String(airport.coordinates[1]), {
-                label: "Airport longitude",
-                min: "-180",
-                max: "180",
-                step: "0.0001",
-                update: function (value) {
-                    airport.coordinates[1] = value === "" ? "" : Number(value);
-                }
-            });
-            var actionCell = document.createElement("td");
-            var removeButton = document.createElement("button");
-            var inUse = flights.some(function (flight) {
-                return flight.origin === airport.code || flight.destination === airport.code;
-            });
-            removeButton.type = "button";
-            removeButton.className = "admin__remove";
-            removeButton.textContent = "Remove";
-            removeButton.disabled = inUse;
-            removeButton.title = inUse ? "Remove or update flights using this airport first." : "";
-            removeButton.setAttribute("aria-label", "Remove airport " + airport.code);
-            removeButton.addEventListener("click", function () {
-                if (inUse) return;
-                airports.splice(airports.indexOf(airport), 1);
-                renderAirports();
-                renderFlights();
-            });
-            actionCell.appendChild(removeButton);
-            row.appendChild(actionCell);
-            elements.airports.appendChild(row);
-        });
-    }
-
-    function validateBeforeSave() {
-        if (!trips.length) {
-            throw new Error("Keep at least one stay record.");
+        if (!shown.length) {
+            var emptyRow = document.createElement("tr");
+            var emptyCell = document.createElement("td");
+            emptyCell.colSpan = config.fields.length + 1;
+            emptyCell.className = "admin__empty";
+            emptyCell.textContent = "No records match this view.";
+            emptyRow.appendChild(emptyCell);
+            elements.rows.appendChild(emptyRow);
         }
-        trips.forEach(function (trip, index) {
-            var row = index + 1;
-            if (!/^\d{4}-(0[1-9]|1[0-2])-01$/.test(trip.date)) {
-                throw new Error("Record " + row + ": choose a month.");
-            }
-            if (!trip.city.trim() || !trip.country.trim()) {
-                throw new Error("Record " + row + ": city and country are required.");
-            }
-            if (!Number.isInteger(trip.stay_days) || trip.stay_days < 0 || trip.stay_days > 3660) {
-                throw new Error("Record " + row + ": overnight nights must be a whole number from 0 to 3660.");
-            }
-            if (trip.lived_here !== undefined && typeof trip.lived_here !== "boolean") {
-                throw new Error("Record " + row + ": lived-here must be a boolean.");
-            }
-            if (!Array.isArray(trip.coordinates) || trip.coordinates.length !== 2
-                    || !trip.coordinates.every(Number.isFinite)
-                    || Math.abs(trip.coordinates[0] * 100 - Math.round(trip.coordinates[0] * 100)) > 1e-7
-                    || Math.abs(trip.coordinates[1] * 100 - Math.round(trip.coordinates[1] * 100)) > 1e-7) {
-                throw new Error("Record " + row + ": coordinates must be finite and rounded to two decimal places.");
-            }
+        elements.pageInfo.textContent = "Page " + (page + 1) + " of " + totalPages;
+        elements.previous.disabled = busy || page === 0;
+        elements.next.disabled = busy || page >= totalPages - 1;
+        elements.add.disabled = busy;
+        elements.save.disabled = busy || !dirty;
+        elements.reload.disabled = busy;
+        Array.from(elements.nav.querySelectorAll("button")).forEach(function (button) {
+            button.setAttribute("aria-pressed", String(button.dataset.table === activeTable));
         });
     }
 
-    function getAirportDirectory() {
-        var directory = Object.create(null);
-        if (airports.length < 2 || airports.length > 500) {
-            throw new Error("Keep between 2 and 500 airport records.");
-        }
-        airports.forEach(function (airport, index) {
-            var row = index + 1;
-            var code = airport.code.trim().toUpperCase();
-            if (!/^[A-Z0-9]{3}$/.test(code) || Object.prototype.hasOwnProperty.call(directory, code)) {
-                throw new Error("Airport " + row + ": use a unique three-character IATA code.");
-            }
-            if (!airport.city.trim() || !airport.country.trim()
-                    || airport.city.length > 120 || airport.country.length > 120) {
-                throw new Error("Airport " + row + ": city and country or region are required.");
-            }
-            if (!Array.isArray(airport.coordinates) || airport.coordinates.length !== 2
-                    || !airport.coordinates.every(Number.isFinite)
-                    || airport.coordinates[0] < -90 || airport.coordinates[0] > 90
-                    || airport.coordinates[1] < -180 || airport.coordinates[1] > 180) {
-                throw new Error("Airport " + row + ": enter valid latitude and longitude.");
-            }
-            airport.code = code;
-            directory[code] = {
-                city: airport.city.trim(),
-                country: airport.country.trim(),
-                coordinates: airport.coordinates.slice()
-            };
-        });
-        return directory;
+    function makeId(prefix) {
+        var token = window.crypto && typeof window.crypto.randomUUID === "function"
+            ? window.crypto.randomUUID().slice(0, 8)
+            : Math.random().toString(36).slice(2, 10);
+        return prefix + "-" + token;
     }
 
-    function validateFlightsBeforeSave() {
-        var directory = getAirportDirectory();
-        if (!flights.length || flights.length > 2000) {
-            throw new Error("Keep between 1 and 2000 flight records.");
-        }
-        flights.forEach(function (flight, index) {
-            var row = index + 1;
-            var flightDate = typeof flight.date === "string"
-                ? new Date(flight.date + "T00:00:00.000Z")
-                : null;
-            if (!flightDate || !/^\d{4}-\d{2}-\d{2}$/.test(flight.date)
-                    || !Number.isFinite(flightDate.getTime())
-                    || flightDate.toISOString().slice(0, 10) !== flight.date) {
-                throw new Error("Flight " + row + ": choose a valid date.");
-            }
-            if (!Object.prototype.hasOwnProperty.call(directory, flight.origin)
-                    || !Object.prototype.hasOwnProperty.call(directory, flight.destination)
-                    || flight.origin === flight.destination) {
-                throw new Error("Flight " + row + ": select two different airports from the directory.");
-            }
-            if (flight.airline && flight.airline.length > 120) {
-                throw new Error("Flight " + row + ": airline names must be 120 characters or fewer.");
-            }
-            if (flight.flight_number && flight.flight_number.length > 40) {
-                throw new Error("Flight " + row + ": flight numbers must be 40 characters or fewer.");
-            }
-        });
-        return directory;
+    function newRecord(table) {
+        var firstCity = dataset.cities[0];
+        var firstTrip = dataset.trips[0];
+        var firstAirport = dataset.airports[0];
+        var secondAirport = dataset.airports.find(function (airport) { return airport.code !== firstAirport.code; });
+        var today = new Date().toISOString().slice(0, 10);
+        var tripId = contextTripId || null;
+        if (table === "cities") return { id: makeId("city"), name: "New city", country: "", coordinates: [0, 0], lived_here: false };
+        if (table === "city_visits") return { id: makeId("visit"), city_id: firstCity ? firstCity.id : "", date: today.slice(0, 7) + "-01", date_precision: "month", stay_days: 0, trip_id: tripId };
+        if (table === "trips") return { id: makeId("trip"), title: "New trip", start_date: "", end_date: "", points: [[0, 0]] };
+        if (table === "trip_cities") return { id: makeId("trip-city"), trip_id: tripId || (firstTrip && firstTrip.id) || "", city_id: firstCity ? firstCity.id : "", sort_order: dataset.trip_cities.length + 1 };
+        if (table === "trip_details") return { id: makeId("detail"), trip_id: tripId || (firstTrip && firstTrip.id) || "", type: "poi", name: "New place", coordinates: [0, 0] };
+        if (table === "flights") return { id: makeId("flight"), date: today, airline: "", flight_number: "", origin: firstAirport ? firstAirport.code : "", destination: secondAirport ? secondAirport.code : "", trip_id: tripId, schematic: false };
+        if (table === "airports") return { code: "", city_id: firstCity ? firstCity.id : "", coordinates: [0, 0] };
+        if (table === "rail_trips") return { id: makeId("rail"), trip_id: tripId, name: "New rail route", rail_type: "express", coordinates: [[0, 0], [1, 1]] };
+        return { id: makeId("road"), trip_id: tripId, name: "New road route", mode: "car", coordinates: [[0, 0], [1, 1]] };
     }
 
-    async function loadTrips() {
+    function addRecord() {
+        dataset[activeTable].push(newRecord(activeTable));
+        page = Math.floor((visibleRows().length - 1) / pageSize);
+        markDirty();
+        renderTable();
+    }
+
+    function setDataset(value) {
+        dataset = value;
+        dirty = false;
+        elements.save.textContent = "Save dataset";
+        renderTable();
+    }
+
+    async function loadDataset() {
         setBusy(true);
-        setStatus("Loading stays and flights from GitHub…");
+        setStatus("Loading the connected travel tables…");
         try {
-            var results = await Promise.all([
-                apiRequest("/api/trips", { method: "GET" }),
-                apiRequest("/api/flights", { method: "GET" })
-            ]);
-            trips = results[0].trips;
-            flights = results[1].flights;
-            airports = Object.keys(results[1].airports).map(function (code) {
-                var airport = results[1].airports[code];
-                return {
-                    code: code,
-                    city: airport.city,
-                    country: airport.country,
-                    coordinates: airport.coordinates.slice()
-                };
-            });
+            var response = await apiRequest("/api/dataset", { method: "GET" });
+            setDataset(response.dataset);
             setSignedIn(true);
-            renderTrips();
-            renderFlights();
-            renderAirports();
-            setStatus("Signed in as " + results[0].login + ".");
+            setStatus("Signed in as " + response.login + ". Changes save as one GitHub dataset commit.");
         } catch (error) {
-            setStatus(error.message, true);
-            if (!getToken()) {
-                setSignedIn(false);
-            }
+            if (getToken()) setStatus(error.message, true);
+            else setStatus(configured ? "Sign in with the authorized GitHub account to edit travel data." :
+                "Admin API is not configured.", !configured);
         } finally {
             setBusy(false);
+            renderTable();
         }
     }
 
+    async function saveDataset() {
+        if (!dirty || busy) return;
+        setBusy(true);
+        setStatus("Validating relationships and saving the connected dataset…");
+        try {
+            var response = await apiRequest("/api/dataset", {
+                method: "PUT",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ dataset: dataset })
+            });
+            setDataset(response.dataset);
+            setStatus("Saved to GitHub. The public pages will update after the Pages build completes.");
+        } catch (error) {
+            setStatus(error.message, true);
+        } finally {
+            setBusy(false);
+            renderTable();
+        }
+    }
+
+    function initialTable() {
+        var requested = new URLSearchParams(window.location.search).get("table");
+        if (requested && tableConfigs[requested]) return requested;
+        return contextTripId ? "trip_details" : "cities";
+    }
+
+    elements.filter.addEventListener("input", function () { page = 0; renderTable(); });
+    elements.add.addEventListener("click", addRecord);
+    elements.save.addEventListener("click", saveDataset);
+    elements.reload.addEventListener("click", function () {
+        if (dirty && !window.confirm("Discard unsaved changes and reload the dataset from GitHub?")) return;
+        dirty = false;
+        loadDataset();
+    });
+    elements.previous.addEventListener("click", function () { page = Math.max(0, page - 1); renderTable(); });
+    elements.next.addEventListener("click", function () { page += 1; renderTable(); });
+    elements.dialogApply.addEventListener("click", applyValueDialog);
+    elements.dialog.addEventListener("close", function () { pendingDialogUpdate = null; });
     elements.login.addEventListener("click", function () {
-        elements.login.disabled = true;
-        setStatus("Redirecting to GitHub…");
-        window.location.assign(apiUrl + "/auth/login");
+        if (configured && !busy) window.location.href = apiUrl + "/auth/login";
     });
     elements.logout.addEventListener("click", async function () {
+        if (dirty && !window.confirm("Sign out and discard unsaved changes?")) return;
         setBusy(true);
         try {
             await apiRequest("/api/logout", { method: "POST" });
-            setStatus("Signed out.");
         } catch (error) {
-            setStatus("Signed out locally; server session revocation failed: " + error.message, true);
+            setStatus(error.message, true);
         } finally {
             sessionStorage.removeItem(tokenKey);
-            trips = [];
-            flights = [];
-            airports = [];
+            setDataset(null);
             setSignedIn(false);
+            dirty = false;
             setBusy(false);
-        }
-    });
-    elements.reload.addEventListener("click", loadTrips);
-    elements.filter.addEventListener("input", renderTrips);
-    elements.flightAdd.addEventListener("click", function () {
-        flights.unshift({ date: "", airline: "", flight_number: "", origin: "", destination: "" });
-        renderFlights();
-    });
-    elements.airportAdd.addEventListener("click", function () {
-        airports.push({ code: "", city: "", country: "", coordinates: ["", ""] });
-        renderAirports();
-        renderFlights();
-    });
-    elements.add.addEventListener("click", function () {
-        var month = new Date();
-        trips.push({
-            date: month.getFullYear() + "-" + String(month.getMonth() + 1).padStart(2, "0") + "-01",
-            date_precision: "month",
-            city: "",
-            country: "",
-            coordinates: ["", ""],
-            stay_days: 1
-        });
-        renderTrips();
-    });
-    elements.save.addEventListener("click", async function () {
-        try {
-            validateBeforeSave();
-            setBusy(true);
-            setStatus("Saving travel data to GitHub…");
-            var result = await apiRequest("/api/trips", {
-                method: "PUT",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ trips: trips })
-            });
-            trips = result.trips;
-            renderTrips();
-            setStatus("Saved " + trips.length + " stays. GitHub Pages will redeploy automatically.");
-        } catch (error) {
-            setStatus(error.message, true);
-        } finally {
-            setBusy(false);
-        }
-    });
-    elements.flightSave.addEventListener("click", async function () {
-        try {
-            var airportDirectory = validateFlightsBeforeSave();
-            setBusy(true);
-            setStatus("Saving flight data to GitHub…");
-            var result = await apiRequest("/api/flights", {
-                method: "PUT",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ airports: airportDirectory, flights: flights })
-            });
-            flights = result.flights;
-            airports = Object.keys(result.airports).map(function (code) {
-                var airport = result.airports[code];
-                return {
-                    code: code,
-                    city: airport.city,
-                    country: airport.country,
-                    coordinates: airport.coordinates.slice()
-                };
-            });
-            renderFlights();
-            renderAirports();
-            setStatus("Saved " + flights.length + " flights and " + airports.length
-                + " airports. GitHub Pages will redeploy automatically.");
-        } catch (error) {
-            setStatus(error.message, true);
-        } finally {
-            setBusy(false);
+            setStatus("Signed out.");
         }
     });
 
-    var signInFailed = takeSessionFromFragment();
-    if (!configured) {
-        setStatus("Admin login is not configured yet. Deploy the Cloudflare Worker and set its URL in this page.");
-        elements.login.disabled = true;
+    takeSessionFromFragment();
+    activeTable = initialTable();
+    makeNav();
+    elements.login.disabled = !configured;
+    if (getToken()) {
+        setSignedIn(true);
+        loadDataset();
     } else {
-        elements.login.disabled = false;
-        var token = getToken();
-        setSignedIn(Boolean(token));
-        if (token) {
-            loadTrips();
-        } else if (!signInFailed) {
-            setStatus("Sign in with the authorized GitHub account to edit travel data.");
-        }
+        setSignedIn(false);
+        setStatus(configured ? "Sign in with the authorized GitHub account to edit travel data." :
+            "Admin API is not configured.", !configured);
     }
 }());

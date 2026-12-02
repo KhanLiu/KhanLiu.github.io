@@ -1,8 +1,14 @@
-<section class="travel-map" id="travel-map" data-baseurl="{{ site.baseurl | escape }}">
+<section class="travel-map" id="travel-map" data-baseurl="{{ site.baseurl | escape }}"
+    data-initial-view="{{ include.view | default: 'cities' | escape }}">
     <div id="travel-map-canvas" class="travel-map__canvas" role="application"
         aria-label="Interactive 3D globe of places. Drag to rotate and select a marker to see its story."></div>
     <aside class="travel-map__panel" aria-live="polite" aria-atomic="true">
+        {% if include.title %}
+        <h1 class="travel-map__page-heading">{{ include.title | escape }}</h1>
+        <p class="travel-map__page-intro">{{ include.description | escape }}</p>
+        {% else %}
         <h1 class="travel-map__visually-hidden">Travel map</h1>
+        {% endif %}
         <div class="travel-map__view-toggle" role="group" aria-label="Map view">
             <button id="travel-view-cities" class="travel-map__view-button is-active" type="button"
                 aria-pressed="true">Cities</button>
@@ -27,7 +33,7 @@
             </section>
             <div id="travel-city-story" class="travel-map__story">
                 <div id="travel-story-empty" class="travel-map__empty">
-                    <p>Add places and dates to <code>_data/trips.yml</code>.</p>
+                    <p>Add places and dates in the Edit area.</p>
                 </div>
                 <div id="travel-story-content" class="travel-map__story-content" hidden>
                     <div class="travel-map__photo-wrap" id="travel-photo-wrap" hidden>

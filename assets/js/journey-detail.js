@@ -3,9 +3,9 @@
     var status = document.getElementById("globe-status");
     var description = document.getElementById("journey-description");
     var note = document.getElementById("journey-note");
-    var layerNames = ["flights", "trains", "tracks", "pois"];
-    var labels = { pois: "POI", flights: "Flight", trains: "Train", tracks: "Track" };
-    var colors = { pois: "#e87722", flights: "#7c3aed", trains: "#00856a", tracks: "#c75d61" };
+    var layerNames = ["flights", "trains", "roads", "tracks", "pois"];
+    var labels = { pois: "POI", flights: "Flight", trains: "Train", roads: "Road", tracks: "Track" };
+    var colors = { pois: "#e87722", flights: "#7c3aed", trains: "#00856a", roads: "#a65f3f", tracks: "#c75d61" };
     var map;
     var journey;
 
@@ -25,13 +25,52 @@
         if (name === "trains" && item.rail_type === "high_speed") return "High-speed rail";
         if (name === "trains" && item.rail_type === "express") return "Express rail";
         if (name === "trains" && item.rail_type === "local") return "Local rail";
+        if (name === "roads" && item.mode) return item.mode + " route";
         return labels[name];
     }
 
     function itemDescription(name, item) {
         var days = item.stay_days;
-        return itemLabel(name, item) + ": " + item.name +
-            (typeof days === "number" && days > 0 ? " · " + days + (days === 1 ? " day" : " days") : "");
+        var extra = typeof days === "number" && days > 0 ? " · " + days + (days === 1 ? " day" : " days") : "";
+        if (name === "flights") {
+            if (item.flight_number) extra += " · " + item.flight_number;
+            if (item.date) extra += " · " + item.date.replace(/-/g, ".");
+        }
+        return itemLabel(name, item) + ": " + item.name + extra;
+    }
+
+    function buildTripView(dataset, id) {
+        var trip = dataset.trips.find(function (item) { return item.id === id; });
+        if (!trip) return null;
+        var cities = Object.create(null);
+        dataset.cities.forEach(function (city) { cities[city.id] = city; });
+        var airports = Object.create(null);
+        dataset.airports.forEach(function (airport) {
+            var city = cities[airport.city_id];
+            airports[airport.code] = Object.assign({}, airport, {
+                city: city ? city.name : "",
+                country: city ? city.country : ""
+            });
+        });
+        var flights = dataset.flights.filter(function (flight) { return flight.trip_id === id; })
+            .map(function (flight) {
+                var origin = airports[flight.origin];
+                var destination = airports[flight.destination];
+                if (!origin || !destination) return null;
+                return Object.assign({}, flight, {
+                    name: flight.name || origin.city + " (" + origin.code + ") -> "
+                        + destination.city + " (" + destination.code + ")",
+                    coordinates: flight.route_geometry || [origin.coordinates, destination.coordinates]
+                });
+            }).filter(Boolean);
+        var details = dataset.trip_details.filter(function (item) { return item.trip_id === id; });
+        return Object.assign({}, trip, {
+            flights: flights,
+            trains: dataset.rail_trips.filter(function (item) { return item.trip_id === id; }),
+            roads: dataset.road_trips.filter(function (item) { return item.trip_id === id; }),
+            tracks: details.filter(function (item) { return item.type === "track"; }),
+            pois: details.filter(function (item) { return item.type === "poi"; })
+        });
     }
 
     function bindFeatureLayer(layerId, name) {
@@ -44,9 +83,9 @@
     }
 
     try {
-        var journeys = JSON.parse(document.getElementById("journeys-data").textContent);
+        var dataset = JSON.parse(document.getElementById("journeys-data").textContent);
         var id = new URLSearchParams(window.location.search).get("trip");
-        journey = journeys.find(function (item) { return item.id === id; });
+        journey = buildTripView(dataset, id);
         if (!journey) {
             description.textContent = "Journey not found. Return to the overview to choose one.";
             return;
@@ -59,6 +98,8 @@
 
     document.title = journey.title + " · My Trips";
     document.getElementById("journey-title").textContent = journey.title;
+    var editLink = document.getElementById("journey-edit");
+    if (editLink) editLink.href = editLink.dataset.editUrl + "?trip=" + encodeURIComponent(journey.id);
     description.textContent = (journey.start_date && journey.end_date ?
         journey.start_date.replace(/-/g, ".") + " – " + journey.end_date.replace(/-/g, ".") :
         "Dates not specified");
@@ -171,6 +212,9 @@
                 return item.focus !== false;
             }).map(function (item) { return item.coordinates; }));
             layers.trains.forEach(function (item) {
+                focusPoints = focusPoints.concat(item.coordinates);
+            });
+            layers.roads.forEach(function (item) {
                 focusPoints = focusPoints.concat(item.coordinates);
             });
             if (focusPoints.length === 1) {

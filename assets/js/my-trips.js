@@ -64,7 +64,7 @@
             link.querySelector("circle").setAttribute("class", "world-map__point world-map__point--" + journey._status);
         });
         if (invalid) {
-            showError(invalid + " journey(s) have invalid dates. Check _data/journeys.yml.");
+            showError(invalid + " journey(s) have invalid dates. Check the travel dataset.");
         }
 
         var nextDay = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);

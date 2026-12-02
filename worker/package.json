@@ -6,5 +6,8 @@
     "test": "node --test",
     "dev": "npx wrangler dev",
     "deploy": "npx wrangler deploy"
+  },
+  "devDependencies": {
+    "yaml": "^2.8.1"
   }
 }

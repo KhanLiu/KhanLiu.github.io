@@ -11,15 +11,16 @@ permalink: /admin/
     <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' https://*.workers.dev; base-uri 'none'; form-action 'self'">
     <meta name="travel-admin-api" content="https://khanliu-travel-admin.cnkhanliu.workers.dev">
     <title>Travel data editor</title>
-    <link rel="stylesheet" href="{{ '/assets/css/travel-admin.css' | relative_url }}?v=3">
+    <link rel="stylesheet" href="{{ '/assets/css/travel-admin.css' | relative_url }}?v=4">
     <link rel="stylesheet" href="{{ '/assets/css/site-header.css' | relative_url }}?v=1">
 </head>
 <body>
     {% include site-header.html current="edit" %}
     <main class="admin">
         <header class="admin__header">
+            <p class="admin__eyebrow">ONE TRAVEL DATASET · CONNECTED TABLES</p>
             <h1>Travel data</h1>
-            <p>Edit month-level stays, flight records, and airport details. Coordinates are approximate locations.</p>
+            <p>Cities, visits, trips and transport share one source of truth. Each view below edits a focused table; saving validates and publishes the complete dataset together.</p>
         </header>
 
         <section class="admin__auth" aria-labelledby="admin-auth-title">
@@ -30,85 +31,51 @@ permalink: /admin/
         </section>
 
         <section id="admin-editor" class="admin__editor" hidden aria-labelledby="admin-editor-title">
+            <nav id="admin-nav" class="admin__nav" aria-label="Travel data tables"></nav>
             <div class="admin__toolbar">
-                <h2 id="admin-editor-title">Stay records <span id="admin-count"></span></h2>
+                <div>
+                    <h2 id="admin-editor-title">Cities <span id="admin-count"></span></h2>
+                    <p id="admin-table-description" class="admin__table-description"></p>
+                </div>
                 <label class="admin__search">
                     <span class="sr-only">Filter records</span>
-                    <input id="admin-filter" type="search" placeholder="Filter by city or country">
+                    <input id="admin-filter" type="search" placeholder="Filter this table">
                 </label>
             </div>
-            <p class="admin__privacy">Stay dates are saved as months only; flight dates use the exact travel day. Saving updates the live site data in GitHub. Stay coordinates are rounded to two decimal places. Marking a city as lived-in applies to all its stays.</p>
-            <details class="admin__data-section">
-                <summary>Flight records <span id="admin-flight-count"></span></summary>
-                <p class="admin__privacy">Flight dates may be in the future. Ticket numbers are never stored.</p>
-                <div class="admin__table-wrap admin__flight-table-wrap">
-                    <table>
-                        <thead>
-                            <tr>
-                                <th scope="col">Date</th>
-                                <th scope="col">Airline</th>
-                                <th scope="col">Flight number</th>
-                                <th scope="col">From</th>
-                                <th scope="col">To</th>
-                                <th scope="col"><span class="sr-only">Actions</span></th>
-                            </tr>
-                        </thead>
-                        <tbody id="admin-flights"></tbody>
-                    </table>
-                </div>
-                <div class="admin__actions">
-                    <button id="admin-flight-add" type="button">Add flight</button>
-                    <span class="admin__actions-spacer"></span>
-                    <button id="admin-flight-save" class="admin__save" type="button">Save flights</button>
-                </div>
-                <details class="admin__airport-section">
-                    <summary>Airport directory <span id="admin-airport-count"></span></summary>
-                    <p class="admin__privacy">Add airport details before selecting a new airport for a flight. Coordinates are decimal latitude and longitude.</p>
-                    <div class="admin__table-wrap admin__airport-table-wrap">
-                        <table>
-                            <thead>
-                                <tr>
-                                    <th scope="col">IATA</th>
-                                    <th scope="col">City</th>
-                                    <th scope="col">Country / region</th>
-                                    <th scope="col">Latitude</th>
-                                    <th scope="col">Longitude</th>
-                                    <th scope="col"><span class="sr-only">Actions</span></th>
-                                </tr>
-                            </thead>
-                            <tbody id="admin-airports"></tbody>
-                        </table>
-                    </div>
-                    <div class="admin__actions">
-                        <button id="admin-airport-add" type="button">Add airport</button>
-                    </div>
-                </details>
-            </details>
+            <p id="admin-context" class="admin__context" hidden></p>
+            <p class="admin__privacy">IDs are stable links between tables. Coordinate fields use longitude, latitude. Geometry edits preserve the existing point order.</p>
             <div class="admin__table-wrap">
                 <table>
-                    <thead>
-                        <tr>
-                            <th scope="col">Month</th>
-                            <th scope="col">City</th>
-                            <th scope="col">Country / area</th>
-                            <th scope="col">Days</th>
-                            <th scope="col">Latitude</th>
-                            <th scope="col">Longitude</th>
-                            <th scope="col">Lived here</th>
-                            <th scope="col"><span class="sr-only">Actions</span></th>
-                        </tr>
-                    </thead>
+                    <thead id="admin-table-head"></thead>
                     <tbody id="admin-records"></tbody>
                 </table>
             </div>
-            <div class="admin__actions">
-                <button id="admin-add" type="button">Add visit</button>
+            <div class="admin__actions admin__actions--dataset">
+                <div class="admin__pagination">
+                    <button id="admin-page-prev" type="button" aria-label="Previous page">Previous</button>
+                    <span id="admin-page-info"></span>
+                    <button id="admin-page-next" type="button" aria-label="Next page">Next</button>
+                </div>
                 <span class="admin__actions-spacer"></span>
+                <button id="admin-add" type="button">Add record</button>
                 <button id="admin-reload" type="button">Reload</button>
-                <button id="admin-save" class="admin__save" type="button">Save changes</button>
+                <button id="admin-save" class="admin__save" type="button">Save dataset</button>
             </div>
         </section>
     </main>
-    <script src="{{ '/assets/js/travel-admin.js' | relative_url }}?v=8" defer></script>
+    <dialog id="admin-field-dialog" class="admin__dialog">
+        <form method="dialog">
+            <h2 id="admin-dialog-title">Edit value</h2>
+            <label id="admin-dialog-label" for="admin-dialog-value">Value</label>
+            <textarea id="admin-dialog-value" rows="12" spellcheck="false"></textarea>
+            <p id="admin-dialog-error" class="admin__dialog-error" role="status"></p>
+            <div class="admin__actions">
+                <button value="cancel" type="submit">Cancel</button>
+                <span class="admin__actions-spacer"></span>
+                <button id="admin-dialog-apply" type="button" class="admin__save">Apply</button>
+            </div>
+        </form>
+    </dialog>
+    <script src="{{ '/assets/js/travel-admin.js' | relative_url }}?v=9" defer></script>
 </body>
 </html>

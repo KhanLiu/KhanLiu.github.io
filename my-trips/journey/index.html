@@ -10,8 +10,8 @@
     <link rel="preconnect" href="https://unpkg.com" crossorigin>
     <link rel="preconnect" href="https://tiles.openfreemap.org" crossorigin>
     <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.css">
-    <link rel="stylesheet" href="{{ '/assets/css/travel-map.css' | relative_url }}?v=22">
-    <link rel="stylesheet" href="{{ '/assets/css/journey-map.css' | relative_url }}?v=7">
+    <link rel="stylesheet" href="{{ '/assets/css/travel-map.css' | relative_url }}?v=25">
+    <link rel="stylesheet" href="{{ '/assets/css/journey-map.css' | relative_url }}?v=8">
     <link rel="stylesheet" href="{{ '/assets/css/site-header.css' | relative_url }}?v=1">
 </head>
 <body>
@@ -21,6 +21,7 @@
             <div id="journey-globe" class="travel-map__canvas" aria-label="Interactive journey globe"></div>
             <aside class="travel-map__panel journey-panel">
                 <a class="journey-back" href="{{ '/my-trips/' | relative_url }}">← All journeys</a>
+                <a id="journey-edit" class="journey-edit-link" data-edit-url="{{ '/admin/' | relative_url }}" href="{{ '/admin/' | relative_url }}">Edit this trip</a>
                 <h1 id="journey-title">Journey</h1>
                 <p id="journey-description" class="journey-intro">Loading journey…</p>
                 <div id="rail-legend" class="rail-legend" aria-label="Railway types" hidden>
@@ -38,8 +39,8 @@
             </aside>
         </section>
     </main>
-    <script id="journeys-data" type="application/json">{{ site.data.journeys | jsonify | replace: '</', '<\/' }}</script>
+    <script id="journeys-data" type="application/json">{{ site.data.travel_dataset | jsonify | replace: '</', '<\/' }}</script>
     <script src="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.js" defer></script>
-    <script src="{{ '/assets/js/journey-detail.js' | relative_url }}?v=11" defer></script>
+    <script src="{{ '/assets/js/journey-detail.js' | relative_url }}?v=12" defer></script>
 </body>
 </html>

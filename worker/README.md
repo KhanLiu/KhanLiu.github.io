@@ -27,16 +27,19 @@ The public site is static GitHub Pages, so the admin editor uses a Cloudflare Wo
 
    Wrangler prompts for each secret value. Use the Cloudflare dashboard's Worker settings instead if preferred.
 
-5. `admin/index.html` is already configured with the Worker origin. The public map and admin editor update automatically when the Worker writes `_data/trips.yml` or `_data/flights.yml` to `main`.
+5. `admin/index.html` is already configured with the Worker origin. Deploy the Worker after changing `src/index.js`. The public site reads one normalized dataset from `_data/travel_dataset.json`; the editor reads and writes that complete dataset through `/api/dataset`, validating cross-table references before each GitHub commit. The old `/api/trips` and `/api/flights` endpoints are retired so they cannot silently write the archived YAML files.
 
-The admin editor supports month-level city visits, overnight-night counts (use `0` for a visit without an overnight stay), residence flags, flight records, and the airport directory. Flight dates may be in the future; only airport, city, country / region, approximate coordinates, airline, flight number, and travel date are stored. Ticket numbers are not supported. New flights can use airports already in the directory, or the directory can be updated first.
+The admin editor manages the normalized tables: cities, city visits, trips, trip-city links, trip details, airports, flights, rail routes, and road routes. City visits use month-level dates and overnight-night counts (use `0` for a visit without an overnight stay); flights can optionally link to a trip. Flight dates may be in the future; ticket numbers are not supported. Cross-table references are validated before saving. Each successful save commits the normalized dataset to GitHub, after which GitHub Pages rebuilds the public views.
 
-The Worker OAuth callback is `https://khanliu-travel-admin.cnkhanliu.workers.dev/auth/callback`. Only the configured GitHub login is accepted. OAuth requests only `read:user`; repository writes use the separate repository-scoped token. Browser sessions are random, expire after two hours, and are held in the configured KV namespace. API calls require the exact Pages origin and a bearer session token.
+## Private location-history import
 
-## Local checks
+`scripts/import-location-csv.mjs` processes a local CSV without uploading or retaining the source file. It filters fixes to horizontal accuracy at most 100 m and speed at most 2 m/s, matches them to known city centres within 25 km, and detects at most one overnight city per local date. Dates are reduced to month-level city visit rows. It never writes raw coordinates, exact timestamps, or a route trace. The default run is a preview; `--apply` adds only city-months that have no existing visit record and leaves all conflicting or existing city-months untouched.
 
 ```powershell
-npm test
+node scripts/import-location-csv.mjs "C:\path\to\location-history.csv"
+node scripts/import-location-csv.mjs "C:\path\to\location-history.csv" --apply
 ```
+
+The Worker OAuth callback is `https://khanliu-travel-admin.cnkhanliu.workers.dev/auth/callback`. Only the configured GitHub login is accepted. OAuth requests only `read:user`; repository writes use the separate repository-scoped token. Browser sessions are random, expire after two hours, and are held in the configured KV namespace. API calls require the exact Pages origin and a bearer session token.
 
 The OAuth callback, secrets, KV namespace, and Worker URL must be configured before hosted sign-in and editing can work. Do not put secret values in `wrangler.toml`, source files, or GitHub Pages.

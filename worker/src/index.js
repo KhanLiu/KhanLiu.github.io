@@ -1,7 +1,7 @@
 const MAX_TRIPS = 2000;
 const MAX_FLIGHTS = 2000;
 const MAX_AIRPORTS = 500;
-const MAX_REQUEST_BYTES = 500000;
+const MAX_REQUEST_BYTES = 2000000;
 const MAX_LOGIN_ATTEMPTS = 10;
 const SESSION_TTL_SECONDS = 7200;
 const STATE_TTL_SECONDS = 600;
@@ -291,6 +291,195 @@ function validateFlightData(input) {
     return { airports: airports, flights: flights };
 }
 
+const DATASET_TABLES = [
+    "cities", "city_visits", "trips", "trip_cities", "trip_details",
+    "airports", "flights", "rail_trips", "road_trips"
+];
+const DATASET_ROW_FIELDS = {
+    cities: ["id", "name", "country", "coordinates", "lived_here"],
+    city_visits: ["id", "city_id", "date", "date_precision", "stay_days", "trip_id", "title", "description", "photo"],
+    trips: ["id", "title", "start_date", "end_date", "points", "path", "show_rail_legend"],
+    trip_cities: ["id", "trip_id", "city_id", "sort_order"],
+    trip_details: ["id", "trip_id", "type", "name", "coordinates", "kind", "label", "stay_days", "focus"],
+    airports: ["code", "city_id", "coordinates"],
+    flights: ["id", "date", "airline", "flight_number", "origin", "destination", "trip_id", "schematic", "route_geometry"],
+    rail_trips: ["id", "trip_id", "name", "rail_type", "coordinates"],
+    road_trips: ["id", "trip_id", "name", "mode", "date", "coordinates"]
+};
+
+function validateTravelDataset(input) {
+    if (!input || typeof input !== "object" || Array.isArray(input)
+            || input.schema_version !== 1
+            || Object.keys(input).some(function (key) {
+                return key !== "schema_version" && !DATASET_TABLES.includes(key);
+            })
+            || DATASET_TABLES.some(function (table) { return !Array.isArray(input[table]); })) {
+        throw new Error("Dataset must use schema version 1 and include every travel table.");
+    }
+
+    const limits = {
+        cities: 5000,
+        city_visits: 20000,
+        trips: 2000,
+        trip_cities: 20000,
+        trip_details: 50000,
+        airports: MAX_AIRPORTS,
+        flights: MAX_FLIGHTS,
+        rail_trips: 5000,
+        road_trips: 5000
+    };
+    DATASET_TABLES.forEach(function (table) {
+        if (input[table].length > limits[table]) {
+            throw new Error(table + " exceeds the limit of " + limits[table] + " records.");
+        }
+        input[table].forEach(function (row, index) {
+            if (!row || typeof row !== "object" || Array.isArray(row)
+                    || Object.keys(row).some(function (key) {
+                        return !DATASET_ROW_FIELDS[table].includes(key);
+                    })) {
+                throw new Error(table + " row " + (index + 1) + " contains unsupported fields.");
+            }
+        });
+    });
+
+    function validateIdRows(table) {
+        const ids = new Set();
+        input[table].forEach(function (row, index) {
+            if (!row || typeof row !== "object" || Array.isArray(row)
+                    || typeof row.id !== "string" || !row.id.trim() || row.id.length > 120) {
+                throw new Error(table + " row " + (index + 1) + " needs a stable ID.");
+            }
+            if (ids.has(row.id)) throw new Error(table + " contains duplicate ID " + row.id + ".");
+            ids.add(row.id);
+        });
+        return ids;
+    }
+
+    function validPoint(point) {
+        return Array.isArray(point) && point.length === 2
+            && point.every(Number.isFinite)
+            && point[0] >= -180 && point[0] <= 180
+            && point[1] >= -90 && point[1] <= 90;
+    }
+
+    function validateLine(points, label, minimum) {
+        if (!Array.isArray(points) || points.length < minimum || !points.every(validPoint)) {
+            throw new Error(label + " must contain at least " + minimum + " valid [longitude, latitude] points.");
+        }
+    }
+
+    function optionalTripReference(row, trips, label) {
+        if (row.trip_id !== undefined && row.trip_id !== null && row.trip_id !== ""
+                && !trips.has(row.trip_id)) {
+            throw new Error(label + " references missing trip " + row.trip_id + ".");
+        }
+    }
+
+    const cityIds = validateIdRows("cities");
+    const visitIds = validateIdRows("city_visits");
+    const tripIds = validateIdRows("trips");
+    const tripCityIds = validateIdRows("trip_cities");
+    const detailIds = validateIdRows("trip_details");
+    const flightIds = validateIdRows("flights");
+    const railIds = validateIdRows("rail_trips");
+    const roadIds = validateIdRows("road_trips");
+    void visitIds; void tripCityIds; void detailIds; void flightIds; void railIds; void roadIds;
+
+    input.cities.forEach(function (city) {
+        if (typeof city.name !== "string" || !city.name.trim() || city.name.length > 120
+                || typeof city.country !== "string" || !city.country.trim() || city.country.length > 120
+                || !validPoint(city.coordinates)
+                || (city.lived_here !== undefined && typeof city.lived_here !== "boolean")) {
+            throw new Error("City " + city.id + " needs a name, country, valid coordinates, and residence flag.");
+        }
+    });
+
+    input.trips.forEach(function (trip) {
+        if (typeof trip.title !== "string" || !trip.title.trim() || trip.title.length > 160) {
+            throw new Error("Trip " + trip.id + " needs a title.");
+        }
+        const hasStart = typeof trip.start_date === "string" && isValidFlightDate(trip.start_date);
+        const hasEnd = typeof trip.end_date === "string" && isValidFlightDate(trip.end_date);
+        if ((trip.start_date || trip.end_date) && (!hasStart || !hasEnd || trip.start_date > trip.end_date)) {
+            throw new Error("Trip " + trip.id + " must have a valid start and end date in chronological order.");
+        }
+        if (!Array.isArray(trip.points) || trip.points.length < 1 || !trip.points.every(validPoint)) {
+            throw new Error("Trip " + trip.id + " needs at least one valid overview point.");
+        }
+    });
+
+    input.city_visits.forEach(function (visit) {
+        if (!cityIds.has(visit.city_id) || typeof visit.date !== "string"
+                || !/^\d{4}-(0[1-9]|1[0-2])-01$/.test(visit.date)
+                || !Number.isInteger(visit.stay_days) || visit.stay_days < 0 || visit.stay_days > 3660) {
+            throw new Error("City visit " + visit.id + " needs a valid city, month, and stay-day count.");
+        }
+        optionalTripReference(visit, tripIds, "City visit " + visit.id);
+        if (visit.title !== undefined && (typeof visit.title !== "string" || visit.title.length > 120)) {
+            throw new Error("City visit " + visit.id + " has an invalid title.");
+        }
+    });
+
+    const tripCityPairs = new Set();
+    input.trip_cities.forEach(function (link) {
+        if (!tripIds.has(link.trip_id) || !cityIds.has(link.city_id)) {
+            throw new Error("Trip-city link " + link.id + " references a missing trip or city.");
+        }
+        const pair = link.trip_id + "|" + link.city_id;
+        if (tripCityPairs.has(pair)) throw new Error("A trip cannot contain the same city twice in its city list.");
+        tripCityPairs.add(pair);
+    });
+
+    input.trip_details.forEach(function (detail) {
+        if (!tripIds.has(detail.trip_id) || typeof detail.name !== "string" || !detail.name.trim()) {
+            throw new Error("Trip detail " + detail.id + " needs an existing trip and a name.");
+        }
+        if (detail.type === "poi") {
+            if (!validPoint(detail.coordinates)) throw new Error("POI " + detail.id + " has invalid coordinates.");
+        } else if (detail.type === "track") {
+            validateLine(detail.coordinates, "Track " + detail.id, 2);
+        } else {
+            throw new Error("Trip detail " + detail.id + " has an unsupported type.");
+        }
+    });
+
+    const airportCodes = new Set();
+    input.airports.forEach(function (airport) {
+        if (!airport || !/^[A-Z0-9]{3}$/.test(airport.code) || airportCodes.has(airport.code)
+                || !cityIds.has(airport.city_id) || !validPoint(airport.coordinates)) {
+            throw new Error("Airport records need unique IATA codes, a linked city, and valid coordinates.");
+        }
+        airportCodes.add(airport.code);
+    });
+
+    input.flights.forEach(function (flight) {
+        if (typeof flight.origin !== "string" || !airportCodes.has(flight.origin)
+                || typeof flight.destination !== "string" || !airportCodes.has(flight.destination)
+                || flight.origin === flight.destination
+                || (flight.date !== null && flight.date !== undefined && !isValidFlightDate(flight.date))
+                || typeof flight.schematic !== "boolean") {
+            throw new Error("Flight " + flight.id + " needs valid airports, date, and route type.");
+        }
+        optionalTripReference(flight, tripIds, "Flight " + flight.id);
+        if (flight.route_geometry !== undefined) validateLine(flight.route_geometry, "Flight route " + flight.id, 2);
+        if (flight.flight_number !== undefined && /ticket/i.test(flight.flight_number)) {
+            throw new Error("Flight records must not contain ticket numbers.");
+        }
+    });
+
+    ["rail_trips", "road_trips"].forEach(function (table) {
+        input[table].forEach(function (route) {
+            if (typeof route.name !== "string" || !route.name.trim()) {
+                throw new Error(table + " record " + route.id + " needs a route name.");
+            }
+            optionalTripReference(route, tripIds, table + " record " + route.id);
+            validateLine(route.coordinates, table + " record " + route.id, 2);
+        });
+    });
+
+    return input;
+}
+
 function isValidFlightDate(date) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
         return false;
@@ -500,6 +689,27 @@ async function getFlightsFromGithub(env) {
     return parseFlightYaml(decodeBase64Utf8(file.content));
 }
 
+async function getTravelDatasetFromGithub(env) {
+    const response = await fetch(fileUrl(env, "_data/travel_dataset.json"), {
+        headers: githubHeaders(env.GITHUB_WRITE_TOKEN)
+    });
+    if (!response.ok) {
+        console.error("Travel dataset read failed with GitHub status", response.status);
+        throw new Error("GitHub could not read the travel dataset (HTTP " + response.status + ").");
+    }
+    const file = await response.json();
+    if (file.encoding !== "base64" || typeof file.content !== "string") {
+        throw new Error("GitHub returned an unsupported travel dataset file.");
+    }
+    let dataset;
+    try {
+        dataset = JSON.parse(decodeBase64Utf8(file.content));
+    } catch (error) {
+        throw new Error("The travel dataset is not valid JSON.");
+    }
+    return validateTravelDataset(dataset);
+}
+
 async function saveDataToGithub(env, path, content, message) {
     const url = fileUrl(env, path).replace(/\?ref=.*$/, "");
     const currentResponse = await fetch(url + "?ref=" + encodeURIComponent(env.GITHUB_BRANCH), {
@@ -545,6 +755,17 @@ async function saveFlightsToGithub(env, data) {
     const savedFlights = parseFlightYaml(content);
     await saveDataToGithub(env, "_data/flights.yml", content, "Update flight data from admin editor");
     return savedFlights;
+}
+
+async function saveTravelDatasetToGithub(env, input) {
+    const dataset = validateTravelDataset(input);
+    const content = JSON.stringify(dataset, null, 2) + "\n";
+    if (new TextEncoder().encode(content).length > MAX_REQUEST_BYTES) {
+        throw new Error("The travel dataset is too large to save safely.");
+    }
+    await saveDataToGithub(env, "_data/travel_dataset.json", content,
+        "Update normalized travel dataset from admin editor");
+    return dataset;
 }
 
 async function getAuthorizedSession(request, env) {
@@ -685,11 +906,11 @@ async function handleApi(request, env, url) {
         await env.TRAVEL_ADMIN_AUTHy.delete(session.key);
         return jsonResponse({ signedOut: true }, 200, corsHeaders(env.SITE_ORIGIN));
     }
-    if (url.pathname === "/api/trips" && request.method === "GET") {
-        const trips = await getTripsFromGithub(env);
-        return jsonResponse({ login: session.login, trips: trips }, 200, corsHeaders(env.SITE_ORIGIN));
+    if (url.pathname === "/api/dataset" && request.method === "GET") {
+        const dataset = await getTravelDatasetFromGithub(env);
+        return jsonResponse({ login: session.login, dataset: dataset }, 200, corsHeaders(env.SITE_ORIGIN));
     }
-    if (url.pathname === "/api/trips" && request.method === "PUT") {
+    if (url.pathname === "/api/dataset" && request.method === "PUT") {
         const bodyText = await request.text();
         if (new TextEncoder().encode(bodyText).length > MAX_REQUEST_BYTES) {
             return jsonResponse({ error: "The submitted data is too large." }, 413, corsHeaders(env.SITE_ORIGIN));
@@ -700,43 +921,19 @@ async function handleApi(request, env, url) {
         } catch (error) {
             return jsonResponse({ error: "The submitted data is not valid JSON." }, 400, corsHeaders(env.SITE_ORIGIN));
         }
-        let trips;
+        let dataset;
         try {
-            trips = validateTrips(body.trips);
+            dataset = validateTravelDataset(body.dataset);
         } catch (error) {
             return jsonResponse({ error: error.message }, 400, corsHeaders(env.SITE_ORIGIN));
         }
-        const savedTrips = await saveTripsToGithub(env, trips);
-        return jsonResponse({ login: session.login, trips: savedTrips }, 200, corsHeaders(env.SITE_ORIGIN));
+        const savedDataset = await saveTravelDatasetToGithub(env, dataset);
+        return jsonResponse({ login: session.login, dataset: savedDataset }, 200, corsHeaders(env.SITE_ORIGIN));
     }
-    if (url.pathname === "/api/flights" && request.method === "GET") {
-        const data = await getFlightsFromGithub(env);
-        return jsonResponse({ login: session.login, airports: data.airports, flights: data.flights },
-            200, corsHeaders(env.SITE_ORIGIN));
-    }
-    if (url.pathname === "/api/flights" && request.method === "PUT") {
-        const bodyText = await request.text();
-        if (new TextEncoder().encode(bodyText).length > MAX_REQUEST_BYTES) {
-            return jsonResponse({ error: "The submitted data is too large." }, 413, corsHeaders(env.SITE_ORIGIN));
-        }
-        let body;
-        try {
-            body = JSON.parse(bodyText);
-        } catch (error) {
-            return jsonResponse({ error: "The submitted data is not valid JSON." }, 400, corsHeaders(env.SITE_ORIGIN));
-        }
-        let data;
-        try {
-            data = validateFlightData(body);
-        } catch (error) {
-            return jsonResponse({ error: error.message }, 400, corsHeaders(env.SITE_ORIGIN));
-        }
-        const savedData = await saveFlightsToGithub(env, data);
+    if (["/api/trips", "/api/flights"].includes(url.pathname)) {
         return jsonResponse({
-            login: session.login,
-            airports: savedData.airports,
-            flights: savedData.flights
-        }, 200, corsHeaders(env.SITE_ORIGIN));
+            error: "This endpoint is retired. Read and write the normalized /api/dataset instead."
+        }, 410, corsHeaders(env.SITE_ORIGIN));
     }
     return jsonResponse({ error: "Not found." }, 404, corsHeaders(env.SITE_ORIGIN));
 }
@@ -774,6 +971,7 @@ export {
     parseFlightYaml,
     serializeTripYaml,
     serializeFlightYaml,
+    validateTravelDataset,
     validateTrips,
     validateFlightData
 };
