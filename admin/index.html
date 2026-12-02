@@ -12,11 +12,12 @@ permalink: /admin/
     <meta name="travel-admin-api" content="https://khanliu-travel-admin.cnkhanliu.workers.dev">
     <title>Travel data editor</title>
     <link rel="stylesheet" href="{{ '/assets/css/travel-admin.css' | relative_url }}?v=3">
+    <link rel="stylesheet" href="{{ '/assets/css/site-header.css' | relative_url }}?v=1">
 </head>
 <body>
+    {% include site-header.html current="edit" %}
     <main class="admin">
         <header class="admin__header">
-            <a href="{{ '/' | relative_url }}">Life in Places</a>
             <h1>Travel data</h1>
             <p>Edit month-level stays, flight records, and airport details. Coordinates are approximate locations.</p>
         </header>

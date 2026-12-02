@@ -29,66 +29,6 @@ input {
     font: inherit;
 }
 
-.site-header {
-    position: relative;
-    z-index: 2;
-    display: flex;
-    flex: 0 0 56px;
-    height: 56px;
-    align-items: center;
-    justify-content: space-between;
-    padding: 0 28px;
-    border-bottom: 1px solid #e8e9e4;
-    background: #f8f8f5;
-    font-size: 0.78rem;
-}
-
-.site-header a {
-    color: #293b36;
-    font-family: Georgia, "Times New Roman", serif;
-    font-size: 1.1rem;
-    font-weight: 600;
-    text-decoration: none;
-}
-
-.site-header span {
-    color: #61736b;
-}
-
-.site-header .site-header__admin {
-    color: #61736b;
-    font-family: inherit;
-    font-size: 0.75rem;
-    font-weight: 400;
-}
-
-.site-header--life-map {
-    justify-content: flex-start;
-    gap: 12px;
-}
-
-.site-header--life-map .site-header__name {
-    font-size: 1.25rem;
-}
-
-.site-header--life-map .site-header__title {
-    color: #61736b;
-    font-size: 1rem;
-}
-
-.site-header--life-map .site-header__separator {
-    color: #a4ada7;
-    font-size: 0.95rem;
-}
-
-.site-header--life-map .site-header__admin {
-    font-size: 0.9rem;
-}
-
-.site-header--life-map .site-header__nav {
-    font-size: 1rem;
-}
-
 main {
     flex: 1;
     min-height: 0;
@@ -643,32 +583,6 @@ main {
 }
 
 @media (max-width: 600px) {
-    .site-header {
-        flex-basis: 50px;
-        height: 50px;
-        padding: 0 18px;
-    }
-
-    .site-header--life-map {
-        gap: 8px;
-    }
-
-    .site-header--life-map .site-header__name {
-        font-size: 1.08rem;
-    }
-
-    .site-header--life-map .site-header__title {
-        font-size: 0.9rem;
-    }
-
-    .site-header--life-map .site-header__admin {
-        font-size: 0.84rem;
-    }
-
-    .site-header--life-map .site-header__nav {
-        font-size: 0.9rem;
-    }
-
     .travel-map {
         height: 100%;
         min-height: 400px;

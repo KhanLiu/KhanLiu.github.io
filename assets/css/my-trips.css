@@ -3,11 +3,6 @@
 body { margin: 0; }
 a { color: inherit; }
 a:focus-visible, button:focus-visible { outline: 3px solid #bd754e; outline-offset: 4px; }
-.site-header { height: 64px; display: flex; align-items: center; gap: 14px; padding: 0 6%; border-bottom: 1px solid #e4e8df; color: #65756c; font-size: .85rem; }
-.site-header a { text-decoration: none; }
-.site-header__name { color: #293b36; font: 600 1.25rem Georgia, serif; }
-.site-header__separator { color: #b7c0b9; }
-.site-header__back { margin-left: auto; }
 main, .footer { max-width: 1440px; margin: 0 auto; }
 .intro, .explore, .journeys, .detail { margin-left: 8%; margin-right: 8%; }
 .intro { display: flex; justify-content: space-between; align-items: end; padding: 85px 0 62px; }
@@ -66,8 +61,6 @@ h1 { margin: 18px 0; font-size: clamp(4rem, 8vw, 7rem); letter-spacing: -.055em;
 .detail__placeholder > span { font-size: 1.5rem; }
 .detail__placeholder strong { color: #586d5e; }
 @media (max-width: 600px) {
-    .site-header { height: 58px; padding: 0 5%; gap: 10px; }
-    .site-header__name { font-size: 1.1rem; }
     .intro, .explore, .journeys, .detail { margin-left: 5%; margin-right: 5%; }
     .intro { padding: 60px 0 45px; }
     .intro__aside, .section-heading > p { display: none; }

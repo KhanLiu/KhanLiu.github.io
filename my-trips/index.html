@@ -11,15 +11,10 @@
     <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
     <link rel="stylesheet" href="{{ '/assets/css/travel-map.css' | relative_url }}?v=23">
     <link rel="stylesheet" href="{{ '/assets/css/journey-map.css' | relative_url }}?v=4">
+    <link rel="stylesheet" href="{{ '/assets/css/site-header.css' | relative_url }}?v=1">
 </head>
 <body>
-    <header class="site-header site-header--life-map">
-        <a class="site-header__name" href="{{ '/' | relative_url }}">Zihan Liu</a>
-        <span class="site-header__separator" aria-hidden="true">|</span>
-        <a class="site-header__admin site-header__nav" href="{{ '/' | relative_url }}">Life Map</a>
-        <span class="site-header__separator" aria-hidden="true">|</span>
-        <span class="site-header__title" aria-current="page">My Trips</span>
-    </header>
+    {% include site-header.html current="my-trips" %}
     <main>
         <section class="travel-map journey-overview" aria-labelledby="journey-title">
             <div class="world-map">
