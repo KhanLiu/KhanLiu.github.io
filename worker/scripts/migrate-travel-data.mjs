@@ -236,7 +236,9 @@ const dataset = {
     airports,
     flights: flightRows,
     rail_trips: railTrips,
-    road_trips: roadTrips
+    road_trips: roadTrips,
+    ski_sessions: [],
+    bike_rides: []
 };
 
 const outputPath = path.join(repositoryRoot, "_data", "travel_dataset.json");
@@ -251,5 +253,7 @@ console.log(JSON.stringify({
     airports: airports.length,
     flights: flightRows.length,
     railTrips: railTrips.length,
-    roadTrips: roadTrips.length
+    roadTrips: roadTrips.length,
+    skiSessions: dataset.ski_sessions.length,
+    bikeRides: dataset.bike_rides.length
 }, null, 2));

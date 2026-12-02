@@ -13,8 +13,9 @@ import {
     validateTrips
 } from "./index.js";
 
-const realTripsYaml = await readFile(new URL("../../_data/trips.yml", import.meta.url), "utf8");
-const realFlightsYaml = await readFile(new URL("../../_data/flights.yml", import.meta.url), "utf8");
+const realTripsYaml = await readFile(new URL("../../_migration/legacy/trips.yml", import.meta.url), "utf8");
+const realFlightsYaml = await readFile(new URL("../../_migration/legacy/flights.yml", import.meta.url), "utf8");
+const realDataset = JSON.parse(await readFile(new URL("../../_data/travel_dataset.json", import.meta.url), "utf8"));
 
 test("parses and serializes all provided flights and accepts future records", () => {
     const data = parseFlightYaml(realFlightsYaml);
@@ -305,7 +306,7 @@ test("reads and writes travel data only after validating the signed-in session",
     };
     const originalFetch = globalThis.fetch;
     const calls = [];
-    const originalYaml = serializeTripYaml(parseTripYaml(realTripsYaml));
+    const originalDatasetJson = JSON.stringify(realDataset, null, 2) + "\n";
     globalThis.fetch = async (input, init) => {
         calls.push({ url: String(input), init });
         if (init && init.method === "PUT") {
@@ -314,7 +315,7 @@ test("reads and writes travel data only after validating the signed-in session",
         return new Response(JSON.stringify({
             sha: "old-sha",
             encoding: "base64",
-            content: Buffer.from(originalYaml, "utf8").toString("base64")
+            content: Buffer.from(originalDatasetJson, "utf8").toString("base64")
         }), { status: 200 });
     };
 
@@ -330,10 +331,10 @@ test("reads and writes travel data only after validating the signed-in session",
         assert.equal(getResponse.status, 200);
         assert.equal(getResponse.headers.get("Access-Control-Allow-Origin"), env.SITE_ORIGIN);
         const body = await getResponse.json();
-        assert.equal(body.trips.length, 576);
+        assert.equal(body.trips.length, realDataset.city_visits.length);
         assert.equal(body.login, "KhanLiu");
 
-        const edited = body.trips.slice(0, 1);
+        const edited = body.trips.slice();
         edited[0].city = "Updated City";
         const putResponse = await handleRequest(new Request("https://admin.workers.dev/api/trips", {
             method: "PUT",
@@ -342,10 +343,12 @@ test("reads and writes travel data only after validating the signed-in session",
         }), env);
         assert.equal(putResponse.status, 200);
         assert.equal(calls.filter((call) => call.init && call.init.method === "PUT").length, 1);
-        assert.equal(calls.at(-1).url, "https://api.github.com/repos/KhanLiu/KhanLiu.github.io/contents/_data/trips.yml");
+        assert.equal(calls.at(-1).url,
+            "https://api.github.com/repos/KhanLiu/KhanLiu.github.io/contents/_data/travel_dataset.json");
         const savedRequest = JSON.parse(calls.at(-1).init.body);
         assert.equal(savedRequest.sha, "old-sha");
-        assert.match(Buffer.from(savedRequest.content, "base64").toString("utf8"), /Updated City/);
+        const savedDataset = JSON.parse(Buffer.from(savedRequest.content, "base64").toString("utf8"));
+        assert.ok(savedDataset.cities.some((city) => city.name === "Updated City"));
 
         const invalidResponse = await handleRequest(new Request("https://admin.workers.dev/api/trips", {
             method: "PUT",
@@ -390,7 +393,7 @@ test("reads and writes flight records and airports only after validating the sig
         return new Response(JSON.stringify({
             sha: "old-sha",
             encoding: "base64",
-            content: Buffer.from(realFlightsYaml, "utf8").toString("base64")
+            content: Buffer.from(JSON.stringify(realDataset, null, 2), "utf8").toString("base64")
         }), { status: 200 });
     };
 
@@ -405,7 +408,7 @@ test("reads and writes flight records and airports only after validating the sig
         }), env);
         assert.equal(getResponse.status, 200);
         const data = await getResponse.json();
-        assert.equal(data.flights.length, 66);
+        assert.equal(data.flights.length, realDataset.flights.filter((flight) => typeof flight.date === "string").length);
         assert.equal(Object.keys(data.airports).length, 44);
 
         const upcoming = {
@@ -427,12 +430,12 @@ test("reads and writes flight records and airports only after validating the sig
         assert.equal((await putResponse.json()).flights.length, 67);
         assert.equal(calls.filter((call) => call.init && call.init.method === "PUT").length, 1);
         assert.equal(calls.at(-1).url,
-            "https://api.github.com/repos/KhanLiu/KhanLiu.github.io/contents/_data/flights.yml");
+            "https://api.github.com/repos/KhanLiu/KhanLiu.github.io/contents/_data/travel_dataset.json");
         const savedRequest = JSON.parse(calls.at(-1).init.body);
-        const savedYaml = Buffer.from(savedRequest.content, "base64").toString("utf8");
+        const savedDataset = JSON.parse(Buffer.from(savedRequest.content, "base64").toString("utf8"));
         assert.equal(savedRequest.sha, "old-sha");
-        assert.match(savedYaml, /flight_number: "FA123"/);
-        assert.doesNotMatch(savedYaml, /ticket(?:\s+number)?\s*:\s*\d+/i);
+        assert.ok(savedDataset.flights.some((flight) => flight.flight_number === "FA123"));
+        assert.ok(savedDataset.flights.every((flight) => !Object.keys(flight).some((key) => /ticket/i.test(key))));
 
         const invalidResponse = await handleRequest(new Request("https://admin.workers.dev/api/flights", {
             method: "PUT",

@@ -7,21 +7,21 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#f8f8f5">
     <meta name="description" content="Explore journeys on an Equal Earth map.">
-    <title>My Trips · Zihan Liu</title>
+    <title>Traveling · Zihan Liu</title>
     <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
     <link rel="stylesheet" href="{{ '/assets/css/travel-map.css' | relative_url }}?v=25">
     <link rel="stylesheet" href="{{ '/assets/css/journey-map.css' | relative_url }}?v=5">
-    <link rel="stylesheet" href="{{ '/assets/css/site-header.css' | relative_url }}?v=1">
+    <link rel="stylesheet" href="{{ '/assets/css/site-header.css' | relative_url }}?v=2">
 </head>
 <body>
-    {% include site-header.html current="my-trips" %}
+    {% include site-header.html current="traveling" %}
     <main>
         <section class="travel-map journey-overview" aria-labelledby="journey-title">
             <div class="world-map">
                 <svg id="world-map" viewBox="0 0 1100 560" role="group" aria-label="Equal Earth world map. Select a point to open its journey." data-detail-url="{{ '/my-trips/journey/' | relative_url }}"></svg>
             </div>
             <aside class="travel-map__panel journey-panel">
-                <h1 id="journey-title">My Trips</h1>
+                <h1 id="journey-title">Traveling</h1>
                 <p id="map-status" class="travel-map__map-status" role="status" hidden></p>
                 <p class="journey-intro">{{ site.data.travel_dataset.trips.size }} journeys</p>
                 <a class="journey-flights-link" href="{{ '/my-trips/flights/' | relative_url }}">Explore all flights <span aria-hidden="true">→</span></a>

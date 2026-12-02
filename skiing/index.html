@@ -1,0 +1,69 @@
+---
+layout: null
+permalink: /skiing/
+---
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f8f8f5">
+    <meta name="description" content="Ski days, mountain resorts, and winter notes.">
+    <title>Skiing · Zihan Liu</title>
+    <link rel="stylesheet" href="{{ '/assets/css/site-header.css' | relative_url }}?v=2">
+    <link rel="stylesheet" href="{{ '/assets/css/activity-pages.css' | relative_url }}?v=1">
+</head>
+<body>
+    {% include site-header.html current="skiing" %}
+    {% assign sessions = site.data.travel_dataset.ski_sessions | sort: 'date' | reverse %}
+    <main class="activity-page activity-page--skiing">
+        <section class="activity-hero">
+            <div>
+                <p class="activity-eyebrow">WINTER JOURNAL · {{ sessions.size }} DAYS</p>
+                <h1>Skiing<span>.</span></h1>
+                <p class="activity-intro">Resorts, snow days, and little moments between the runs.</p>
+            </div>
+            <a class="activity-manage" href="{{ '/admin/?table=ski_sessions' | relative_url }}">Manage ski days <span aria-hidden="true">↗</span></a>
+        </section>
+
+        <section class="activity-section" aria-labelledby="skiing-list-title">
+            <div class="activity-section__heading">
+                <div>
+                    <p class="activity-eyebrow">THE LOG</p>
+                    <h2 id="skiing-list-title">Days on the mountain</h2>
+                </div>
+                <span class="activity-count">{{ sessions.size }} RECORDS</span>
+            </div>
+            {% if sessions.size > 0 %}
+            <div class="activity-grid">
+                {% for session in sessions %}
+                <article class="activity-card">
+                    <time class="activity-card__date" datetime="{{ session.date | escape }}">{{ session.date | date: "%b %d, %Y" }}</time>
+                    <h3>{{ session.resort | escape }}</h3>
+                    {% if session.city_id %}
+                    {% assign ski_city = site.data.travel_dataset.cities | where: 'id', session.city_id | first %}
+                    {% if ski_city %}<p class="activity-card__place">{{ ski_city.name | escape }} · {{ ski_city.country | escape }}</p>{% endif %}
+                    {% endif %}
+                    <div class="activity-metrics">
+                        {% if session.vertical_m %}<span><strong>{{ session.vertical_m }}</strong> m descent</span>{% endif %}
+                        {% if session.runs %}<span><strong>{{ session.runs }}</strong> runs</span>{% endif %}
+                    </div>
+                    {% if session.notes %}<p class="activity-card__notes">{{ session.notes | escape | newline_to_br }}</p>{% endif %}
+                </article>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="activity-empty">
+                <span class="activity-empty__mark" aria-hidden="true">01</span>
+                <div>
+                    <h3>The first snow day is waiting.</h3>
+                    <p>No ski sessions have been added yet. Start the log with a resort and date; details like runs and vertical descent are optional.</p>
+                    <a href="{{ '/admin/?table=ski_sessions' | relative_url }}">Add a ski day <span aria-hidden="true">→</span></a>
+                </div>
+            </div>
+            {% endif %}
+        </section>
+    </main>
+    <footer class="activity-footer"><span>SKIING</span><span>One dataset · one growing journal</span></footer>
+</body>
+</html>

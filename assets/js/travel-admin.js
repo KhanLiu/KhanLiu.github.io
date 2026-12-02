@@ -88,7 +88,7 @@
         },
         flights: {
             label: "Flights",
-            description: "One shared flight table powers Life Map, My Trips Flights and linked trip details.",
+            description: "One shared flight table powers Life Map, Traveling Flights and linked trip details.",
             idField: "id",
             fields: [
                 { key: "id", label: "Flight ID", type: "readonly" },
@@ -140,11 +140,43 @@
                 { key: "coordinates", label: "Route geometry", type: "json" }
             ],
             prefix: "road"
+        },
+        ski_sessions: {
+            label: "Skiing",
+            description: "Ski days linked to resorts and optional canonical cities.",
+            idField: "id",
+            fields: [
+                { key: "id", label: "Session ID", type: "readonly" },
+                { key: "date", label: "Date", type: "date" },
+                { key: "resort", label: "Resort", type: "text" },
+                { key: "city_id", label: "Nearby city (optional)", type: "relation", table: "cities", optional: true },
+                { key: "coordinates", label: "Resort coordinates", type: "json", optional: true },
+                { key: "vertical_m", label: "Vertical descent (m)", type: "number", min: 0, optional: true },
+                { key: "runs", label: "Runs", type: "number", min: 0, optional: true },
+                { key: "notes", label: "Notes", type: "longtext" }
+            ],
+            prefix: "ski"
+        },
+        bike_rides: {
+            label: "Biking",
+            description: "Bike rides with optional distance, elevation, duration and route geometry.",
+            idField: "id",
+            fields: [
+                { key: "id", label: "Ride ID", type: "readonly" },
+                { key: "date", label: "Date", type: "date" },
+                { key: "name", label: "Ride name", type: "text" },
+                { key: "distance_km", label: "Distance (km)", type: "number", min: 0, optional: true },
+                { key: "elevation_gain_m", label: "Elevation gain (m)", type: "number", min: 0, optional: true },
+                { key: "duration_min", label: "Duration (min)", type: "number", min: 0, optional: true },
+                { key: "route_geometry", label: "Route geometry", type: "json", optional: true },
+                { key: "notes", label: "Notes", type: "longtext" }
+            ],
+            prefix: "bike"
         }
     };
 
     var tableOrder = ["cities", "city_visits", "trips", "trip_cities", "trip_details",
-        "flights", "airports", "rail_trips", "road_trips"];
+        "flights", "airports", "rail_trips", "road_trips", "ski_sessions", "bike_rides"];
     var elements = {
         status: document.getElementById("admin-status"),
         login: document.getElementById("admin-login"),
@@ -257,7 +289,10 @@
     function relationLabel(table, row) {
         if (table === "cities") return row.name + " (" + row.country + ")";
         if (table === "trips") return row.title + " (" + row.id + ")";
-        if (table === "airports") return row.code + " — " + row.city;
+        if (table === "airports") {
+            var city = dataset.cities.find(function (item) { return item.id === row.city_id; });
+            return row.code + " — " + (city ? city.name : "Unlinked city");
+        }
         return safeText(relationValue(table, row));
     }
 
@@ -279,13 +314,6 @@
         select.value = row[field.key] === undefined || row[field.key] === null ? "" : row[field.key];
         select.addEventListener("change", function () {
             row[field.key] = select.value || null;
-            if (activeTable === "airports" && field.key === "city_id") {
-                var city = dataset.cities.find(function (item) { return item.id === select.value; });
-                if (city) {
-                    row.city = city.name;
-                    row.country = city.country;
-                }
-            }
             markDirty();
             if (activeTable === "airports" && field.key === "city_id") renderTable();
         });
@@ -353,6 +381,7 @@
         input.addEventListener("input", function () {
             var value = input.value;
             if (field.type === "month") row[field.key] = value ? value + "-01" : "";
+            else if (field.type === "number" && value === "" && field.optional) delete row[field.key];
             else if (field.type === "number") row[field.key] = value === "" ? "" : Number(value);
             else if (field.type === "date" && field.optional && value === "") row[field.key] = null;
             else if (activeTable === "airports" && field.key === "code") {
@@ -450,6 +479,7 @@
             if (dataset.city_visits.some(function (item) { return item.city_id === id; })) return "city visits";
             if (dataset.trip_cities.some(function (item) { return item.city_id === id; })) return "trip-city links";
             if (dataset.airports.some(function (item) { return item.city_id === id; })) return "airports";
+            if (dataset.ski_sessions.some(function (item) { return item.city_id === id; })) return "ski sessions";
         }
         if (table === "trips") {
             if (dataset.city_visits.some(function (item) { return item.trip_id === id; })) return "city visits";
@@ -574,6 +604,8 @@
         if (table === "flights") return { id: makeId("flight"), date: today, airline: "", flight_number: "", origin: firstAirport ? firstAirport.code : "", destination: secondAirport ? secondAirport.code : "", trip_id: tripId, schematic: false };
         if (table === "airports") return { code: "", city_id: firstCity ? firstCity.id : "", coordinates: [0, 0] };
         if (table === "rail_trips") return { id: makeId("rail"), trip_id: tripId, name: "New rail route", rail_type: "express", coordinates: [[0, 0], [1, 1]] };
+        if (table === "ski_sessions") return { id: makeId("ski"), date: today, resort: "New ski day" };
+        if (table === "bike_rides") return { id: makeId("bike"), date: today, name: "New bike ride" };
         return { id: makeId("road"), trip_id: tripId, name: "New road route", mode: "car", coordinates: [[0, 0], [1, 1]] };
     }
 

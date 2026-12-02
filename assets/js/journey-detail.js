@@ -96,7 +96,7 @@
         return;
     }
 
-    document.title = journey.title + " · My Trips";
+    document.title = journey.title + " · Traveling";
     document.getElementById("journey-title").textContent = journey.title;
     var editLink = document.getElementById("journey-edit");
     if (editLink) editLink.href = editLink.dataset.editUrl + "?trip=" + encodeURIComponent(journey.id);

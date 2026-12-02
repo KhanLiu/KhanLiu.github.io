@@ -4,8 +4,11 @@
     <nav class="site-header__navigation" aria-label="Primary navigation">
         <a class="site-header__item" href="{{ '/' | relative_url }}" {% if include.current == 'life-map' %}aria-current="page"{% endif %}>Life Map</a>
         <span class="site-header__separator" aria-hidden="true">|</span>
-        <a class="site-header__item" href="{{ '/my-trips/' | relative_url }}" {% if include.current == 'my-trips' %}aria-current="page"{% endif %}>My Trips</a>
+        <a class="site-header__item" href="{{ '/my-trips/' | relative_url }}" {% if include.current == 'traveling' %}aria-current="page"{% endif %}>Traveling</a>
         <span class="site-header__separator" aria-hidden="true">|</span>
-        <a class="site-header__item" href="{{ '/admin/' | relative_url }}" {% if include.current == 'edit' %}aria-current="page"{% endif %}>Edit</a>
+        <a class="site-header__item" href="{{ '/skiing/' | relative_url }}" {% if include.current == 'skiing' %}aria-current="page"{% endif %}>Skiing</a>
+        <span class="site-header__separator" aria-hidden="true">|</span>
+        <a class="site-header__item" href="{{ '/biking/' | relative_url }}" {% if include.current == 'biking' %}aria-current="page"{% endif %}>Biking</a>
     </nav>
+    <a class="site-header__edit" href="{{ '/admin/' | relative_url }}" {% if include.current == 'edit' %}aria-current="page"{% endif %}>Edit</a>
 </header>

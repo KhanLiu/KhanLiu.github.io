@@ -6,16 +6,16 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#f8f8f5">
-    <title>Journey · My Trips</title>
+    <title>Journey · Traveling</title>
     <link rel="preconnect" href="https://unpkg.com" crossorigin>
     <link rel="preconnect" href="https://tiles.openfreemap.org" crossorigin>
     <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.css">
     <link rel="stylesheet" href="{{ '/assets/css/travel-map.css' | relative_url }}?v=25">
     <link rel="stylesheet" href="{{ '/assets/css/journey-map.css' | relative_url }}?v=8">
-    <link rel="stylesheet" href="{{ '/assets/css/site-header.css' | relative_url }}?v=1">
+    <link rel="stylesheet" href="{{ '/assets/css/site-header.css' | relative_url }}?v=2">
 </head>
 <body>
-    {% include site-header.html current="my-trips" %}
+    {% include site-header.html current="traveling" %}
     <main>
         <section class="travel-map" aria-labelledby="journey-title">
             <div id="journey-globe" class="travel-map__canvas" aria-label="Interactive journey globe"></div>

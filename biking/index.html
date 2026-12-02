@@ -1,0 +1,67 @@
+---
+layout: null
+permalink: /biking/
+---
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f8f8f5">
+    <meta name="description" content="Bike rides, routes, and days spent moving outside.">
+    <title>Biking · Zihan Liu</title>
+    <link rel="stylesheet" href="{{ '/assets/css/site-header.css' | relative_url }}?v=2">
+    <link rel="stylesheet" href="{{ '/assets/css/activity-pages.css' | relative_url }}?v=1">
+</head>
+<body>
+    {% include site-header.html current="biking" %}
+    {% assign rides = site.data.travel_dataset.bike_rides | sort: 'date' | reverse %}
+    <main class="activity-page activity-page--biking">
+        <section class="activity-hero">
+            <div>
+                <p class="activity-eyebrow">RIDE JOURNAL · {{ rides.size }} RIDES</p>
+                <h1>Biking<span>.</span></h1>
+                <p class="activity-intro">Routes taken slowly, climbs earned, and places found along the way.</p>
+            </div>
+            <a class="activity-manage" href="{{ '/admin/?table=bike_rides' | relative_url }}">Manage rides <span aria-hidden="true">↗</span></a>
+        </section>
+
+        <section class="activity-section" aria-labelledby="biking-list-title">
+            <div class="activity-section__heading">
+                <div>
+                    <p class="activity-eyebrow">THE LOG</p>
+                    <h2 id="biking-list-title">Out on two wheels</h2>
+                </div>
+                <span class="activity-count">{{ rides.size }} RECORDS</span>
+            </div>
+            {% if rides.size > 0 %}
+            <div class="activity-grid">
+                {% for ride in rides %}
+                <article class="activity-card">
+                    <time class="activity-card__date" datetime="{{ ride.date | escape }}">{{ ride.date | date: "%b %d, %Y" }}</time>
+                    <h3>{{ ride.name | escape }}</h3>
+                    <div class="activity-metrics">
+                        {% if ride.distance_km %}<span><strong>{{ ride.distance_km }}</strong> km</span>{% endif %}
+                        {% if ride.elevation_gain_m %}<span><strong>{{ ride.elevation_gain_m }}</strong> m climbing</span>{% endif %}
+                        {% if ride.duration_min %}<span><strong>{{ ride.duration_min }}</strong> min</span>{% endif %}
+                    </div>
+                    {% if ride.route_geometry %}<p class="activity-card__route">Route recorded</p>{% endif %}
+                    {% if ride.notes %}<p class="activity-card__notes">{{ ride.notes | escape | newline_to_br }}</p>{% endif %}
+                </article>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="activity-empty">
+                <span class="activity-empty__mark" aria-hidden="true">01</span>
+                <div>
+                    <h3>A blank page for the next ride.</h3>
+                    <p>No rides have been added yet. Start with a date and a name; distance, elevation, duration, and route are optional.</p>
+                    <a href="{{ '/admin/?table=bike_rides' | relative_url }}">Add a bike ride <span aria-hidden="true">→</span></a>
+                </div>
+            </div>
+            {% endif %}
+        </section>
+    </main>
+    <footer class="activity-footer"><span>BIKING</span><span>One dataset · one growing journal</span></footer>
+</body>
+</html>
